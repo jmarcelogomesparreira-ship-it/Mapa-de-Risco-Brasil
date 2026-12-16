@@ -19,10 +19,10 @@ Feito para dois públicos:
 | **Rankings** | **Modo TV** |
 | ![Rankings](docs/5_ranking.png) | ![Modo TV](docs/7_tv3d.png) |
 
-## Números (jun/2023 a set/2026, 28 meses completos)
+## Números (jun/2023 a set/2026, 29 meses completos)
 
-- **1,7 milhão** de acidentes comunicados ao INSS e **7.359** CATs com óbito
-- Nos últimos 12 meses completos: **839 mil acidentes**, cerca de **um óbito a cada 2h22**
+- **1.78 milhão** de acidentes comunicados ao INSS e **7.684** CATs com óbito
+- Nos últimos 12 meses completos: **850 mil acidentes**, cerca de **um óbito a cada 2h21**
 - Mãos e dedos: **35%** dos acidentes
 - Transporte rodoviário de carga: **18,8 óbitos a cada mil acidentes**, cerca de 4× a média do país
 
