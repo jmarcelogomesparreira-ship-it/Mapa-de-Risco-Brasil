@@ -9,7 +9,22 @@ Feito para dois públicos:
 - **Quem quer entender o problema:** a aba *A história* conta, em linguagem de reportagem, quantos trabalhadores se acidentam e morrem, em quais setores e em que parte do corpo.
 - **Técnicos e profissionais de SST:** a *Ferramenta* abre a ficha de qualquer um dos 5.570 municípios ou de qualquer atividade (CNAE), com profissões mais atingidas, partes do corpo, agentes causadores, **NRs ligadas à atividade** e exportação em CSV.
 
-<!-- PRINTS: adicionados após a primeira coleta de dados reais -->
+## Prints
+
+| A história | Mapa 3D |
+|---|---|
+| ![A história](docs/1_historia.png) | ![Mapa 3D](docs/2_mapa.png) |
+| **Ficha da cidade (Iturama/MG)** | **Ficha do setor (fabricação de açúcar)** |
+| ![Cidade](docs/3_cidade.png) | ![Setor](docs/4_setor.png) |
+| **Rankings** | **Modo TV** |
+| ![Rankings](docs/5_ranking.png) | ![Modo TV](docs/7_tv3d.png) |
+
+## Números (jun/2023 a set/2026, 28 meses completos)
+
+- **1,7 milhão** de acidentes comunicados ao INSS e **7.359** CATs com óbito
+- Nos últimos 12 meses completos: **839 mil acidentes**, cerca de **um óbito a cada 2h22**
+- Mãos e dedos: **35%** dos acidentes
+- Transporte rodoviário de carga: **18,8 óbitos a cada mil acidentes**, cerca de 4× a média do país
 
 ## O que tem dentro
 
@@ -24,17 +39,19 @@ Feito para dois públicos:
 ## Fontes
 
 - **CAT — Comunicação de Acidente de Trabalho** — INSS/Dataprev, [Portal de Dados Abertos](https://dadosabertos.dataprev.gov.br/dataset/inss-comunicacao-de-acidente-de-trabalho-cat)
+- **CBO 2002** — nomes completos das ocupações (a CAT corta em 20 letras)
 - **IBGE** — população estimada por município (SIDRA 6579) e [API de Malhas v3](https://servicodados.ibge.gov.br/api/docs/malhas?versao=3), consultada ao vivo pelo mapa (com cópia local de reserva)
 
 ## Como funciona
 
 ```
-atualizar.bat (no PC, uma vez por mês)
+atualizar.bat (no PC) ou: python scripts/coletar.py PASTA_COM_OS_ZIPS
    └─ scripts/coletar.py
-        ├─ descobre os arquivos da CAT pela API CKAN do portal de dados abertos do INSS (Dataprev de reserva)
-        ├─ lê milhões de linhas e resume por ano, UF, município, CNAE, CBO, parte do corpo
-        ├─ baixa população e malhas do IBGE
+        ├─ lê os arquivos mensais da CAT (INSS, D.SDA.PDA.005.CAT.AAAAMM)
+        ├─ conta cada CAT só no mês da emissão (alguns arquivos do INSS vêm acumulados)
+        ├─ marca meses com publicação incompleta e tira das contas
         └─ grava JSONs leves em data/
+GitHub Actions (scripts/ibge.py): população, municípios, nomes CNAE e malhas do IBGE
 index.html (GitHub Pages) lê data/*.json + API de Malhas do IBGE
 ```
 

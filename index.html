@@ -180,7 +180,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
       <h2 id="tTend">Ano a ano</h2>
       <p id="pTend"></p>
     </div>
-    <div class="card"><h3>Acidentes e óbitos por ano</h3><p class="sub">Comunicações de Acidente de Trabalho registradas no INSS</p><div class="graf"><canvas id="gAno"></canvas></div></div>
+    <div class="card"><h3>Acidentes e óbitos por mês</h3><p class="sub">CATs por mês de emissão · cinza = mês incompleto na fonte</p><div class="graf"><canvas id="gAno"></canvas></div></div>
   </div>
 
   <div class="bloco">
@@ -282,7 +282,9 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
     <li><b>Subnotificação.</b> Nem todo acidente vira CAT. Acidentes reconhecidos só por nexo técnico (sem CAT) não estão aqui. O número real é maior.</li>
     <li><b>O município é o do empregador</b>, não necessariamente o lugar onde o acidente aconteceu. Uma empresa com sede em outra cidade "leva" os acidentes para lá.</li>
     <li><b>Taxa por 100 mil habitantes</b> usa a população total, não o número de trabalhadores. É uma aproximação: cidades com muita indústria e pouca gente aparecem altas, e isso é justamente um sinal de risco local.</li>
-    <li><b>O ano mais recente pode estar incompleto.</b> Os anos com os 12 meses completos estão marcados no seletor de período.</li>
+    <li><b>Meses incompletos na fonte.</b> Em alguns meses (set/2024 a mai/2025, nov–dez/2025 e o mês mais recente) o INSS publicou bem menos CATs que o normal. Mês com menos da metade da mediana mensal fica fora de todas as contas, e as taxas são anualizadas pelos meses completos de cada ano.</li>
+    <li><b>Arquivos repetidos.</b> Alguns arquivos mensais do INSS trazem também os meses seguintes. Cada CAT é contada só no mês da sua data de emissão.</li>
+    <li><b>Óbitos</b> são as CATs marcadas com "óbito". Uma morte pode gerar a CAT do acidente e depois uma CAT de comunicação de óbito, então o número pode ficar um pouco acima das estatísticas oficiais consolidadas.</li>
     <li><b>NRs sugeridas</b> são uma referência por tipo de atividade, não substituem o inventário de riscos do PGR da empresa.</li>
   </ul>
   <h2>Autor</h2>
@@ -334,7 +336,10 @@ let R = null, BUSCA = [], CDET = null, ANO = "todos";
 const UFS = {RO:"Rondônia",AC:"Acre",AM:"Amazonas",RR:"Roraima",PA:"Pará",AP:"Amapá",TO:"Tocantins",MA:"Maranhão",PI:"Piauí",CE:"Ceará",RN:"Rio Grande do Norte",PB:"Paraíba",PE:"Pernambuco",AL:"Alagoas",SE:"Sergipe",BA:"Bahia",MG:"Minas Gerais",ES:"Espírito Santo",RJ:"Rio de Janeiro",SP:"São Paulo",PR:"Paraná",SC:"Santa Catarina",RS:"Rio Grande do Sul",MS:"Mato Grosso do Sul",MT:"Mato Grosso",GO:"Goiás",DF:"Distrito Federal"};
 const UF_COD = {11:"RO",12:"AC",13:"AM",14:"RR",15:"PA",16:"AP",17:"TO",21:"MA",22:"PI",23:"CE",24:"RN",25:"PB",26:"PE",27:"AL",28:"SE",29:"BA",31:"MG",32:"ES",33:"RJ",35:"SP",41:"PR",42:"SC",43:"RS",50:"MS",51:"MT",52:"GO",53:"DF"};
 const anosSel = () => ANO === "todos" ? R.anos.map(String) : [String(ANO)];
-const nAnos = () => anosSel().length;
+const nAnos = () => anosSel().reduce((t, y) => t + (R.meses_validos?.[y] ?? 12) / 12, 0) || 1;
+const MESN = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const rotMes = m => MESN[+m.slice(5) - 1] + "/" + m.slice(2, 4);
+function janela12() { const v = Object.entries(R.meses).filter(([, x]) => x[2]).slice(-12); return {a: v.reduce((s, x) => s + x[1][0], 0), o: v.reduce((s, x) => s + x[1][1], 0), de: v[0]?.[0], ate: v.at(-1)?.[0], n: v.length}; }
 function soma(anos) { let a = 0, o = 0; if (!anos) return [0, 0]; for (const k of anosSel()) { const v = anos[k]; if (v) { a += v[0]; o += v[1]; } } return [a, o]; }
 function somaLista(obj) { const c = {}; for (const k of anosSel()) for (const [n, v] of (obj[k] || [])) c[n] = (c[n] || 0) + v; return Object.entries(c).sort((a, b) => b[1] - a[1]); }
 const periodoTxt = () => ANO === "todos" ? `${R.anos[0]}–${R.anos.at(-1)}` : String(ANO);
@@ -364,7 +369,7 @@ function regiao(p) {
   const t = String(p).toLowerCase();
   if (/olho|vis[aã]o/.test(t)) return "olhos";
   if (/dedo|m[aã]o|punho/.test(t)) return "maos";
-  if (/artelho|p[eé]\b|p[eé] \(|tornozelo/.test(t)) return "pes";
+  if (/artelho|^p[eé]\b|^p[eé] \(|^tornozelo|articula[cç][aã]o do torno/.test(t)) return "pes";
   if (/joelho|perna|coxa|quadril/.test(t)) return "pernas";
   if (/bra[cç]o|antebra|cotovelo|ombro/.test(t)) return "bracos";
   if (/cabe[cç]a|face|cr[aâ]nio|orelha|ouvido|boca|nariz|mand[ií]bula|pesco/.test(t)) return "cabeca";
@@ -416,7 +421,7 @@ async function iniciar() {
   }
   const sel = $("#ano");
   sel.innerHTML = `<option value="todos">Todos os anos (${R.anos[0]}–${R.anos.at(-1)})</option>` +
-    R.anos.slice().reverse().map(a => `<option value="${a}">${a}${(R.anos_completos || []).includes(a) ? "" : " (parcial)"}</option>`).join("");
+    R.anos.slice().reverse().map(a => `<option value="${a}">${a} (${R.meses_validos[a]} de 12 meses completos)</option>`).join("");
   sel.onchange = () => { ANO = sel.value; redesenhar(); };
   $("#atual").textContent = "Atualizado em " + new Date(R.atualizado + "T12:00").toLocaleDateString("pt-BR");
   $("#metaInfo").textContent = `${fmt(R.linhas_lidas)} registros de CAT lidos · anos ${R.anos.join(", ")} · população IBGE ${R.pop_ano || ""}.`;
@@ -438,34 +443,36 @@ function redesenhar() {
 /* ================= A HISTÓRIA ================= */
 let gAno, gIdade, gTipo;
 function historia() {
-  const ref = ultimoCompleto(), [ar, or] = R.brasil[ref] || [0, 0];
+  const J12 = janela12(), ar = J12.a, or = J12.o, ref = `${rotMes(J12.de)} a ${rotMes(J12.ate)}`;
   const [a, o] = soma(R.brasil), dias = nAnos() * 365;
   const horas = or ? 8760 / or : 0, hh = Math.floor(horas), mm = Math.round((horas - hh) * 60);
   $("#heroTit").innerHTML = or ? `A cada <em>${hh}h${String(mm).padStart(2, "0")}</em>, um trabalhador com carteira assinada morre em acidente de trabalho no Brasil.` : "Acidentes de trabalho no Brasil";
-  $("#heroLead").textContent = `Em ${ref}, foram ${fmt(ar)} acidentes comunicados ao INSS: ${fmt(ar / 365)} por dia, ${fmt(ar / 8760)} por hora. E esses são só os que viraram CAT.`;
+  $("#heroLead").textContent = `Nos últimos 12 meses com dados completos (${ref}), foram ${fmt(ar)} acidentes comunicados ao INSS: ${fmt(ar / 365)} por dia, ${fmt(ar / 8760)} por hora. E esses são só os que viraram CAT.`;
   const tipos = somaLista(R.tipo), totT = tipos.reduce((s, x) => s + x[1], 0);
   const traj = tipos.filter(t => /traj/i.test(t[0])).reduce((s, x) => s + x[1], 0);
-  const serie = R.anos.map(y => R.brasil[y][0]), serieO = R.anos.map(y => R.brasil[y][1]);
+  const MV = Object.entries(R.meses).filter(([, x]) => x[2]);
+  const serie = MV.map(x => x[1][0]), serieO = MV.map(x => x[1][1]);
   $("#kpis").innerHTML = [
-    ["Acidentes registrados", fmt(a), periodoTxt(), spark(serie)],
+    ["Acidentes registrados", fmt(a), `${periodoTxt()} · ${fmt(nAnos() * 12)} meses completos`, spark(serie)],
     ["Óbitos", fmt(o), `${fmt1(1000 * o / (a || 1))} a cada mil acidentes`, spark(serieO, 180, 34, "#5E1510")],
     ["Acidentes por dia", fmt(a / dias), "média do período", ""],
     ["No trajeto casa ↔ trabalho", fmt1(100 * traj / (totT || 1)) + "%", "dos acidentes com tipo informado", ""],
   ].map(k => `<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b><span>${k[2]}</span>${k[3]}</div>`).join("");
 
-  // tendência
-  const pico = R.anos.reduce((m, y) => R.brasil[y][0] > R.brasil[m][0] ? y : m, R.anos[0]);
-  const comp = R.anos_completos && R.anos_completos.length ? R.anos_completos : R.anos;
-  const pri = comp[0], ult = comp.at(-1), var_ = 100 * (R.brasil[ult][0] / (R.brasil[pri][0] || 1) - 1);
-  $("#tTend").textContent = var_ >= 0 ? `Os acidentes subiram ${fmt1(var_)}% de ${pri} a ${ult}` : `Os acidentes caíram ${fmt1(-var_)}% de ${pri} a ${ult}`;
-  $("#pTend").textContent = `O ano com mais registros foi ${pico}, com ${fmt(R.brasil[pico][0])} acidentes e ${fmt(R.brasil[pico][1])} mortes. Variações de um ano para outro também refletem mudanças no jeito de registrar (como a CAT pelo eSocial) e o nível de emprego formal.`;
+  // tendência (mensal)
+  const ML = Object.keys(R.meses), mv = MV.map(x => x[1][0]);
+  const ini = mv.slice(0, 6), fim = mv.slice(-6), med = v => v.reduce((p, q) => p + q, 0) / (v.length || 1);
+  const var_ = 100 * (med(fim) / (med(ini) || 1) - 1), pico = MV.reduce((m, x) => x[1][0] > m[1][0] ? x : m, MV[0]);
+  const ruins = ML.filter(m => !R.meses[m][2]).length;
+  $("#tTend").textContent = var_ >= 0 ? `Os acidentes por mês subiram ${fmt1(var_)}%` : `Os acidentes por mês caíram ${fmt1(-var_)}%`;
+  $("#pTend").textContent = `Comparando os 6 primeiros meses completos da série com os 6 últimos. O mês com mais registros foi ${rotMes(pico[0])}, com ${fmt(pico[1][0])} acidentes. Atenção: em ${ruins} meses o INSS publicou bem menos CATs que o normal (barras cinza); esses meses ficam fora de todas as contas para não parecer que os acidentes caíram.`;
   if (gAno) gAno.destroy();
-  gAno = new Chart($("#gAno"), {data: {labels: R.anos, datasets: [
-      {type: "bar", label: "Acidentes", data: serie, backgroundColor: R.anos.map(y => anosSel().includes(String(y)) ? "#F5C400" : "#EDE6CF"), borderRadius: 6, yAxisID: "y"},
-      {type: "line", label: "Óbitos", data: serieO, borderColor: "#B8322A", backgroundColor: "#B8322A", tension: .3, yAxisID: "y2", pointRadius: 4}]},
+  gAno = new Chart($("#gAno"), {data: {labels: ML.map(rotMes), datasets: [
+      {type: "bar", label: "Acidentes", data: ML.map(m => R.meses[m][0]), backgroundColor: ML.map(m => !R.meses[m][2] ? "#D9D4C8" : anosSel().includes(m.slice(0, 4)) ? "#F5C400" : "#EDE6CF"), borderRadius: 4, yAxisID: "y"},
+      {type: "line", label: "Óbitos", data: ML.map(m => R.meses[m][2] ? R.meses[m][1] : null), borderColor: "#B8322A", backgroundColor: "#B8322A", tension: .3, yAxisID: "y2", pointRadius: 2, spanGaps: false}]},
     options: {maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
-      plugins: {legend: {position: "bottom"}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${fmt(c.raw)}`}}},
-      scales: {y: {beginAtZero: true, ticks: {callback: v => fmt(v)}, grid: {color: "#EEEAE1"}}, y2: {position: "right", beginAtZero: true, grid: {display: false}, ticks: {callback: v => fmt(v)}}, x: {grid: {display: false}}}}});
+      plugins: {legend: {position: "bottom"}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${fmt(c.raw)}`, footer: it => R.meses[ML[it[0].dataIndex]][2] ? "" : "Mês incompleto na fonte (fora das contas)"}}},
+      scales: {y: {beginAtZero: true, ticks: {callback: v => fmt(v)}, grid: {color: "#EEEAE1"}}, y2: {position: "right", beginAtZero: true, grid: {display: false}, ticks: {callback: v => fmt(v)}}, x: {grid: {display: false}, ticks: {maxRotation: 0, autoSkip: true, maxTicksLimit: 14}}}}});
 
   // setores
   const set = R.cnae.map(c => ({...c, ...(() => { const [x, y] = soma(c.anos); return {sa: x, so: y}; })()})).sort((p, q) => q.sa - p.sa).slice(0, 10);
@@ -492,7 +499,7 @@ function historia() {
     options: {maintainAspectRatio: false, cutout: "62%", plugins: {legend: {position: "right"}, tooltip: {callbacks: {label: c => `${c.label}: ${fmt(c.raw)} (${fmt1(100 * c.raw / (totT || 1))}%)`}}}}});
 }
 function relogio() {
-  const ref = ultimoCompleto(), porSeg = (R.brasil[ref]?.[0] || 0) / (365 * 86400), t0 = Date.now();
+  const porSeg = janela12().a / (365 * 86400), t0 = Date.now();
   setInterval(() => { const n = Math.floor((Date.now() - t0) / 1000 * porSeg); $("#relCont").textContent = fmt(n); const tv = $("#tvRel"); if (tv) tv.textContent = `${fmt(n)} acidentes desde que a tela abriu`; }, 1000);
 }
 
@@ -588,7 +595,7 @@ async function painelUF(uf) {
   M3.uf = uf; const d = R.uf[uf], [a, o] = soma(d.anos);
   const br = soma(R.brasil), popBR = Object.values(R.uf).reduce((s, x) => s + (x.pop || 0), 0);
   const taxa = d.pop ? 1e5 * a / d.pop / nAnos() : null, taxaBR = popBR ? 1e5 * br[0] / popBR / nAnos() : null;
-  const serie = R.anos.map(y => (d.anos[y] || [0])[0]);
+  const serie = R.anos.map(y => ((d.anos[y] || [0])[0]) / (R.meses_validos[y] || 12));
   $("#painelUF").innerHTML = `<div class="kicker">${uf} · ${periodoTxt()}</div><h2>${UFS[uf]}</h2>
     ${taxa && taxaBR ? `<span class="chip ${taxa > taxaBR ? "alto" : "ok"}">${taxa > taxaBR ? "Acima" : "Abaixo"} da média do Brasil (${fmt1(taxa / taxaBR)}×)</span>` : ""}
     <div class="mini"><div><small>Acidentes</small><b>${fmt(a)}</b></div><div><small>Óbitos</small><b>${fmt(o)}</b></div>
@@ -692,7 +699,7 @@ async function abrirCidade(cod, manter) {
       <tr><td>Setor nº 1</td><td>${esc(cap(descCnae(m.cnae[0]?.[0]) || "—"))}</td><td>${esc(cap(descCnae(c2.m.cnae[0]?.[0]) || "—"))}</td></tr></table>
       <button class="btn" style="margin-top:10px" onclick="FICHA.comparar=null;abrirCidade('${cod}',true)">Tirar comparação</button></div>`; }
   }
-  const serie = R.anos.map(y => (m.a[y] || [0])[0]);
+  const serie = R.anos.map(y => ((m.a[y] || [0])[0]) / (R.meses_validos[y] || 12));
   const totCnae = (m.cnae || []).reduce((s, x) => s + x[1], 0) || 1;
   FICHA.csv = [["tipo", "codigo", "descricao", "acidentes"], ...(m.cnae || []).map(([c, n]) => ["setor", c, descCnae(c), n]), ...(m.cbo || []).map(([c, n, d]) => ["profissao", c, d, n]), ...(m.parte || []).map(([p, n]) => ["parte_corpo", "", p, n])];
   FICHA.nomeCsv = `mapa-de-risco_${normz(m.n).replace(/\W+/g, "-")}-${uf}.csv`;
@@ -701,7 +708,7 @@ async function abrirCidade(cod, manter) {
     <div style="color:var(--ink2)">População ${fmt(m.pop)} (IBGE) ${pos ? `· ${pos}º maior taxa entre ${rankUF.length} cidades de ${uf} com 10 mil hab. ou mais` : ""}</div></div>
     <div>${tx != null && txBR ? `<span class="chip ${tx > txBR ? "alto" : "ok"}">${fmt1(tx / txBR)}× a média do Brasil</span>` : ""} ${tx != null && txUF ? `<span class="chip ${tx > txUF ? "alto" : "ok"}">${fmt1(tx / txUF)}× a média de ${uf}</span>` : ""}</div></div>
     <div class="kpis" style="margin:0 0 14px">
-      <div class="kpi"><small>Acidentes</small><b>${fmt(a)}</b><span>${periodoTxt()}</span>${spark(serie)}</div>
+      <div class="kpi"><small>Acidentes</small><b>${fmt(a)}</b><span>${periodoTxt()} · minigráfico: média por mês</span>${spark(serie)}</div>
       <div class="kpi"><small>Óbitos</small><b>${fmt(o)}</b><span>${a ? fmt1(1000 * o / a) + " a cada mil acidentes" : ""}</span></div>
       <div class="kpi"><small>Por 100 mil hab./ano</small><b>${fmt1(tx)}</b><span>${uf}: ${fmt1(txUF)} · Brasil: ${fmt1(txBR)}</span></div>
       <div class="kpi"><small>Setor que mais acidenta</small><b style="font-size:17px;line-height:1.25">${esc(cap(descCnae(m.cnae?.[0]?.[0])) || "—")}</b><span>${m.cnae?.[0] ? fmt1(100 * m.cnae[0][1] / totCnae) + "% dos acidentes da cidade" : ""}</span></div>
@@ -725,7 +732,7 @@ async function abrirSetor(cod, manter) {
   const det = CDET[cod] || {uf: {}, parte: [], agente: [], mun: []};
   const [a, o] = soma(c.anos), br = soma(R.brasil), let_ = 1000 * o / (a || 1), letBR = 1000 * br[1] / (br[0] || 1);
   const ranking = R.cnae.map(x => soma(x.anos)[0]).sort((p, q) => q - p), pos = ranking.findIndex(v => v <= a) + 1;
-  const serie = R.anos.map(y => (c.anos[y] || [0])[0]);
+  const serie = R.anos.map(y => ((c.anos[y] || [0])[0]) / (R.meses_validos[y] || 12));
   const ufs = Object.entries(det.uf).sort((p, q) => q[1] - p[1]), mxu = ufs[0]?.[1] || 1;
   FICHA.csv = [["tipo", "codigo", "descricao", "acidentes"], ...ufs.map(([u, n]) => ["uf", u, UFS[u], n]), ...det.mun.map(([m, n, nome]) => ["municipio", m, nome, n]), ...det.parte.map(([p, n]) => ["parte_corpo", "", p, n]), ...det.agente.map(([p, n]) => ["agente", "", p, n])];
   FICHA.nomeCsv = `mapa-de-risco_cnae-${cod}.csv`;
@@ -793,7 +800,7 @@ function rota(h) {
 /* ================= MODO TV ================= */
 let tvT = null, tvI = 0;
 const TELAS = [
-  () => { const ref = ultimoCompleto(), [a, o] = R.brasil[ref], h = 8760 / (o || 1);
+  () => { const J = janela12(), a = J.a, o = J.o, ref = "12 meses", h = 8760 / (o || 1);
     return `<div class="tvh">A cada <em>${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, "0")}</em> um trabalhador morre em acidente de trabalho no Brasil.</div>
     <div class="tvk"><div><small>Acidentes em ${ref}</small><b>${fmt(a)}</b></div><div><small>Óbitos em ${ref}</small><b style="color:#FF7A45">${fmt(o)}</b></div><div><small>Por dia</small><b>${fmt(a / 365)}</b></div><div><small>Por hora</small><b>${fmt1(a / 8760)}</b></div></div>`; },
   () => { const s = R.cnae.slice(0, 8), mx = s[0]?.acid || 1;
