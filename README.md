@@ -29,16 +29,20 @@ Feito para dois públicos:
 ## Como funciona
 
 ```
-GitHub Actions (todo dia 5)
+atualizar.bat (no PC, uma vez por mês)
    └─ scripts/coletar.py
-        ├─ descobre os arquivos da CAT pela API CKAN da Dataprev
+        ├─ descobre os arquivos da CAT pela API CKAN do portal de dados abertos do INSS (Dataprev de reserva)
         ├─ lê milhões de linhas e resume por ano, UF, município, CNAE, CBO, parte do corpo
         ├─ baixa população e malhas do IBGE
         └─ grava JSONs leves em data/
 index.html (GitHub Pages) lê data/*.json + API de Malhas do IBGE
 ```
 
-Tecnologias: Python (pandas), GitHub Actions, HTML/JS puro, Three.js (3D), Chart.js.
+Por que no PC e não no GitHub Actions? Os portais do INSS e da Dataprev recusam conexões de servidores fora do Brasil, e os robôs do GitHub rodam nos EUA. A coleta roda num computador no Brasil e envia só os JSONs resumidos.
+
+**Para atualizar:** clone o repositório, tenha Python e Git instalados e dê dois cliques em `atualizar.bat`.
+
+Tecnologias: Python (pandas), HTML/JS puro, Three.js (3D), Chart.js, GitHub Pages.
 
 ## Limitações (importante)
 

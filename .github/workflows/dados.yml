@@ -1,9 +1,7 @@
 name: atualizar dados
+# Os portais do INSS/Dataprev bloqueiam servidores fora do Brasil (como os do GitHub).
+# Por isso a coleta normal roda no PC (atualizar.bat). Este workflow fica só para teste manual.
 on:
-  schedule:
-    - cron: "17 9 5 * *"   # todo dia 5, 06:17 (Brasília)
-  push:
-    paths: ["scripts/coletar.py", ".github/workflows/dados.yml"]
   workflow_dispatch:
 permissions:
   contents: write
