@@ -130,6 +130,10 @@ class Agg:
         self.uf = defaultdict(Counter); self.uf_ob = defaultdict(Counter); self.uf_cnae = defaultdict(Counter)
         self.mun = defaultdict(Counter); self.mun_ob = defaultdict(Counter); self.mun_nome = {}
         self.mun_cnae = defaultdict(Counter); self.mun_cbo = defaultdict(Counter); self.mun_parte = defaultdict(Counter)
+        # detalhe para o Painel BI
+        self.mun_mes = defaultdict(Counter); self.mun_mes_ob = defaultdict(Counter); self.mun_cnae_ob = defaultdict(Counter)
+        self.mun_cbo_ob = defaultdict(Counter); self.mun_tipo = defaultdict(Counter); self.mun_sexo = defaultdict(Counter)
+        self.mun_idade = defaultdict(Counter); self.mun_lesao = defaultdict(Counter); self.mun_agente = defaultdict(Counter)
         self.cnae = defaultdict(Counter); self.cnae_ob = defaultdict(Counter); self.cnae_desc = {}
         self.cnae_uf = defaultdict(Counter); self.cnae_parte = defaultdict(Counter)
         self.cnae_agente = defaultdict(Counter); self.cnae_mun = defaultdict(Counter)
@@ -171,9 +175,14 @@ class Agg:
                 if cc: self.uf_cnae[uf][cc] += 1
             if mcod:
                 self.mun[mcod][a] += 1; self.mun_ob[mcod][a] += ob
-                if cc: self.mun_cnae[mcod][cc] += 1
-                if bc: self.mun_cbo[mcod][bc] += 1
+                self.mun_mes[mcod][ref] += 1; self.mun_mes_ob[mcod][ref] += ob
+                if cc: self.mun_cnae[mcod][cc] += 1; self.mun_cnae_ob[mcod][cc] += ob
+                if bc: self.mun_cbo[mcod][bc] += 1; self.mun_cbo_ob[mcod][bc] += ob
                 if p: self.mun_parte[mcod][p] += 1
+                if t: self.mun_tipo[mcod][t] += 1
+                if sx: self.mun_sexo[mcod][sx] += 1
+                if l: self.mun_lesao[mcod][l] += 1
+                if ag: self.mun_agente[mcod][ag] += 1
             if cc:
                 self.cnae[cc][a] += 1; self.cnae_ob[cc][a] += ob
                 if uf: self.cnae_uf[cc][uf] += 1
@@ -193,6 +202,7 @@ class Agg:
                     faixa = "14-17" if idade < 18 else "18-24" if idade < 25 else "25-34" if idade < 35 else \
                         "35-44" if idade < 45 else "45-54" if idade < 55 else "55-64" if idade < 65 else "65+"
                     self.idade[a][faixa] += 1
+                    if mcod: self.mun_idade[mcod][faixa] += 1
 
 
 def top(counter, n):
@@ -300,6 +310,34 @@ def main():
                           "parte": top(A.mun_parte[mc], 6) if tot else []}
     for uf, d in por_uf.items():
         salvar(f"municipios/{uf}.json", d)
+
+    # Painel BI: detalhe completo por cidade (só cidades com acidentes)
+    os.makedirs(f"{DATA}/bi", exist_ok=True)
+    bi = defaultdict(dict)
+    for mc in A.mun:
+        uf = UF_COD.get(mc[:2])
+        if not uf: continue
+        bi[uf][mc] = {
+            "m": {m: [A.mun_mes[mc][m], A.mun_mes_ob[mc][m]] for m in sorted(A.mun_mes[mc])},
+            "cnae": [[c, n, A.mun_cnae_ob[mc][c]] for c, n in A.mun_cnae[mc].most_common(25)],
+            "cbo": [[c, n, A.mun_cbo_ob[mc][c], A.cbo_desc.get(c, "")] for c, n in A.mun_cbo[mc].most_common(15)],
+            "parte": top(A.mun_parte[mc], 20), "lesao": top(A.mun_lesao[mc], 10), "agente": top(A.mun_agente[mc], 10),
+            "tipo": dict(A.mun_tipo[mc]), "sexo": dict(A.mun_sexo[mc]), "idade": dict(A.mun_idade[mc]),
+        }
+    for uf, d in bi.items():
+        salvar(f"bi/{uf}.json", d)
+    # referência de UF e Brasil para comparação no painel (proporções do período todo)
+    def soma_dict(dd):
+        c = Counter()
+        for v in dd.values(): c.update(v)
+        return c
+    ref_uf = {}
+    for uf in UFNOME:
+        ms = [m for m in A.mun if UF_COD.get(m[:2]) == uf]
+        ref_uf[uf] = {"tipo": dict(sum((A.mun_tipo[m] for m in ms), Counter())), "sexo": dict(sum((A.mun_sexo[m] for m in ms), Counter())),
+                      "ob": sum(sum(A.mun_ob[m].values()) for m in ms), "acid": sum(sum(A.mun[m].values()) for m in ms)}
+    salvar("bi/_ref.json", {"uf": ref_uf, "brasil": {"tipo": dict(soma_dict(A.tipo)), "sexo": dict(soma_dict(A.sexo)),
+                                                      "ob": sum(A.mes_ob.values()), "acid": sum(A.mes.values())}})
     salvar("busca.json", [[mc, v["n"], uf, v["t"]] for uf, d in por_uf.items() for mc, v in d.items()])
     meta.update({"meses": meses, "pop_municipios": len(pop), "nomes_cnae_ibge": len(cnae_ibge)})
     salvar("meta.json", meta)

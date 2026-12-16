@@ -48,7 +48,7 @@ section.aba.on{display:block}
 .kpi small{color:var(--ink2);font-size:13px;display:block}
 .kpi b{font-size:28px;font-weight:600;letter-spacing:-.02em;display:block;margin-top:2px}
 .kpi span{font-size:12px;color:var(--ink3)}
-.kpi svg{display:block;margin-top:8px}
+.kpi svg{display:block;margin-top:8px;max-width:100%}
 .bloco{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin:40px 0;align-items:start}
 .bloco.um{grid-template-columns:1fr}
 .texto h2{font-family:var(--serif);font-weight:600;font-size:30px;line-height:1.12;letter-spacing:-.01em;margin:6px 0 10px}
@@ -119,13 +119,36 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--amarelo2)}
 .sobre p,.sobre li{font-size:15.5px;color:var(--ink2);max-width:820px}
 .vazio{padding:40px;text-align:center;color:var(--ink2)}
 footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-size:13px}
+/* Painel BI */
+.bi-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--preto);color:#fff;border-radius:var(--r);padding:12px 14px;margin-bottom:16px}
+.bi-top label{font-size:12px;color:#C9C3B8;display:block;margin-bottom:3px}
+.bi-top input,.bi-top select{min-width:180px}
+.bi-top .btn{border-color:var(--amarelo)}
+.bi-cab{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.bi-cab h2{font-family:var(--serif);font-size:38px;margin:0;font-weight:600;letter-spacing:-.01em}
+.insights{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--amarelo);border-radius:0 var(--r) var(--r) 0;padding:14px 18px;margin-bottom:14px}
+.insights h3{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+.insights li{margin:4px 0;font-size:14.5px}
+.bik{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.bik .kpi b{font-size:26px}
+.cmp{font-size:12px;color:var(--ink2);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.seta{font-weight:600}.seta.up{color:var(--vermelho)}.seta.dn{color:var(--verde)}
+.bi-g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.bi-g2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.abc{display:inline-block;width:22px;height:22px;border-radius:6px;text-align:center;line-height:22px;font-weight:600;font-size:12px}
+.abc.A{background:var(--vermelho);color:#fff}.abc.B{background:var(--amarelo);color:#3d3000}.abc.C{background:#E6E1D6;color:#555}
+.minibar{height:8px;border-radius:6px;background:#EEEAE1;position:relative;min-width:60px}
+.minibar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+@media (max-width:900px){.bi-g2,.bi-g2b{grid-template-columns:1fr}.bi-cab h2{font-size:30px}}
 /* impressão da ficha */
 .so-print{display:none}
 @media print{
   @page{margin:12mm}
   html,body{background:#fff}
   header,footer,.ferr-top,#tv,#tip,.aviso:first-child{display:none!important}
-  section.aba{display:none!important} section#ferramenta{display:block!important;padding:0}
+  section.aba{display:none!important} body:not(.imprimindo-bi) section#ferramenta{display:block!important;padding:0}
+  body.imprimindo-bi section#bi{display:block!important;padding:0} body.imprimindo-bi .bi-top{display:none!important}
+  .bi-g2,.bi-g2b{grid-template-columns:1fr 1fr} .bik{grid-template-columns:repeat(3,1fr)}
   .so-print{display:block;font-size:11px;color:#555;border-bottom:2px solid #16130F;padding-bottom:6px;margin-bottom:10px}
   .card,.kpi{break-inside:avoid;border-color:#ccc}
   .grid3{grid-template-columns:1fr 1fr}
@@ -167,6 +190,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
       <button data-a="historia" class="on">A história</button>
       <button data-a="mapa">Mapa 3D</button>
       <button data-a="ferramenta">Ferramenta</button>
+      <button data-a="bi">Painel BI</button>
       <button data-a="ranking">Rankings</button>
       <button data-a="sobre">Sobre os dados</button>
     </nav>
@@ -273,6 +297,18 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
   <div id="printCab" class="so-print"></div>
   <div class="ficha" id="ficha"><div class="vazio">Busque uma cidade ou um setor. Exemplos:
     <div style="margin-top:12px"><button class="btn" onclick="abrirCidadeNome('Iturama')">Iturama/MG</button> <button class="btn" onclick="abrirSetor('1071')">Fabricação de açúcar</button> <button class="btn" onclick="abrirSetor('1011')">Frigorífico (abate de bovinos)</button> <button class="btn" onclick="abrirSetor('4120')">Construção de edifícios</button></div></div></div>
+</section>
+
+<!-- ============ PAINEL BI ============ -->
+<section class="aba" id="bi">
+  <div class="bi-top">
+    <div><label for="biUF">Estado</label><select id="biUF"></select></div>
+    <div><label for="biCid">Cidade</label><input id="biCid" list="biLista" placeholder="Digite a cidade" autocomplete="off"><datalist id="biLista"></datalist></div>
+    <div style="flex:1"></div>
+    <button class="btn" id="biShare">🔗 Compartilhar</button>
+    <button class="btn am" id="biPrint">🖨 Imprimir / PDF</button>
+  </div>
+  <div id="biCorpo"><div class="vazio">Escolha um estado e uma cidade.</div></div>
 </section>
 
 <!-- ============ RANKINGS ============ -->
@@ -502,6 +538,7 @@ function redesenhar() {
   if (FICHA.tipo === "cidade") abrirCidade(FICHA.cod, true);
   if (FICHA.tipo === "setor") abrirSetor(FICHA.cod, true);
   if (M3.uf) painelUF(M3.uf);
+  if (BI.cod) abrirBI(BI.cod, true);
 }
 
 /* ================= A HISTÓRIA ================= */
@@ -778,7 +815,7 @@ async function abrirCidade(cod, manter) {
   FICHA.csv = [["tipo", "codigo", "descricao", "acidentes"], ...(m.cnae || []).map(([c, n]) => ["setor", c, descCnae(c), n]), ...(m.cbo || []).map(([c, n, d]) => ["profissao", c, d, n]), ...(m.parte || []).map(([p, n]) => ["parte_corpo", "", p, n])];
   FICHA.nomeCsv = `mapa-de-risco_${normz(m.n).replace(/\W+/g, "-")}-${uf}.csv`;
   const nrsCid = [...new Set((m.cnae || []).slice(0, 4).flatMap(([c]) => nrs(c)))];
-  $("#ficha").innerHTML = comp + `<div class="ficha-cab"><div><div class="kicker">Cidade · ${periodoTxt()}</div><h2>${esc(m.n)}/${uf}</h2>
+  $("#ficha").innerHTML = comp + `<div class="ficha-cab"><div><div class="kicker">Cidade · ${periodoTxt()} · <a href="#" onclick="abrirBI('${cod}');return false">abrir no Painel BI →</a></div><h2>${esc(m.n)}/${uf}</h2>
     <div style="color:var(--ink2)">População ${fmt(m.pop)} (IBGE) ${pos ? `· ${pos}º maior taxa entre ${rankUF.length} cidades de ${uf} com 10 mil hab. ou mais` : ""}</div></div>
     <div>${tx != null && txBR ? chipRazao(tx / txBR, "do Brasil") : ""} ${tx != null && txUF ? chipRazao(tx / txUF, "de " + uf) : ""}</div></div>
     <div class="kpis" style="margin:0 0 14px">
@@ -869,17 +906,162 @@ async function rankMun() {
 }
 $("#rkSetOrd").onchange = rankings; rkUF.onchange = rankMun; $("#rkMunOrd").onchange = rankMun;
 
+
+/* ================= PAINEL BI ================= */
+const BI = {cod: null, charts: {}};
+const biUF = $("#biUF");
+biUF.innerHTML = Object.entries(UFS).sort((a, b) => a[1].localeCompare(b[1])).map(([s, n]) => `<option value="${s}" ${s === "MG" ? "selected" : ""}>${n}</option>`).join("");
+async function biListaCidades() {
+  const d = await C(`data/municipios/${biUF.value}.json`).catch(() => ({}));
+  const L = Object.entries(d).filter(([, m]) => m.t > 0).sort((a, b) => a[1].n.localeCompare(b[1].n));
+  $("#biLista").innerHTML = L.map(([c, m]) => `<option value="${esc(m.n)}">`).join("");
+  return d;
+}
+biUF.onchange = async () => { $("#biCid").value = ""; await biListaCidades(); };
+$("#biCid").addEventListener("change", async () => {
+  const d = await C(`data/municipios/${biUF.value}.json`).catch(() => ({}));
+  const e = Object.entries(d).find(([, m]) => normz(m.n) === normz($("#biCid").value));
+  if (e) abrirBI(e[0]);
+});
+function kill(id) { if (BI.charts[id]) { BI.charts[id].destroy(); delete BI.charts[id]; } }
+const pct = (a, b) => b ? 100 * a / b : null;
+function seta(v, ref, maiorRuim = true) {
+  if (v == null || ref == null || !ref) return "";
+  const r = v / ref, up = r > 1.1, dn = r < 0.9, cls = up ? (maiorRuim ? "up" : "dn") : dn ? (maiorRuim ? "dn" : "up") : "";
+  return `<span class="seta ${cls}">${up ? "▲" : dn ? "▼" : "●"} ${fmt1(r)}×</span>`;
+}
+function tipoPct(t) { const tot = Object.values(t || {}).reduce((a, b) => a + b, 0); const tr = Object.entries(t || {}).filter(([k]) => /traj/i.test(k)).reduce((a, [, v]) => a + v, 0); return pct(tr, tot); }
+function mulPct(sx) { const tot = Object.entries(sx || {}).filter(([k]) => /masc|fem/i.test(k)).reduce((a, [, v]) => a + v, 0); return pct(Object.entries(sx || {}).filter(([k]) => /fem/i.test(k)).reduce((a, [, v]) => a + v, 0), tot); }
+
+async function abrirBI(cod, manter) {
+  BI.cod = cod;
+  if (!manter) { irAba("bi", true); location.hash = "bi-" + cod; }
+  const uf = UF_COD[cod.slice(0, 2)];
+  if (biUF.value !== uf) { biUF.value = uf; }
+  const [muns, bis, ref] = await Promise.all([C(`data/municipios/${uf}.json`), C(`data/bi/${uf}.json`).catch(() => ({})), C("data/bi/_ref.json").catch(() => null)]);
+  biListaCidades();
+  const m = muns[cod], b = bis[cod];
+  if (!m || !b) { $("#biCorpo").innerHTML = `<div class="vazio">Sem acidentes registrados para essa cidade no período.</div>`; return; }
+  $("#biCid").value = m.n;
+  const anos = anosSel(), noPer = mm => anos.includes(mm.slice(0, 4));
+  const meses = Object.keys(R.meses).filter(x => R.meses[x][2]);
+  const mesesPer = meses.filter(noPer);
+  const serieA = mesesPer.map(x => (b.m[x] || [0])[0]), serieO = mesesPer.map(x => (b.m[x] || [0, 0])[1]);
+  const A = serieA.reduce((x, y) => x + y, 0), O = serieO.reduce((x, y) => x + y, 0);
+  const fator = mesesPer.length / 12 || 1;
+  const taxa = m.pop ? 1e5 * A / m.pop / fator : null;
+  const dUF = R.uf[uf], [aUF] = soma(dUF.anos), txUF = dUF.pop ? 1e5 * aUF / dUF.pop / nAnos() : null;
+  const popBR = Object.values(R.uf).reduce((x, y) => x + (y.pop || 0), 0), txBR = 1e5 * soma(R.brasil)[0] / popBR / nAnos();
+  const letC = A ? 1000 * O / A : null, letUF = ref ? 1000 * ref.uf[uf].ob / ref.uf[uf].acid : null, letBR = ref ? 1000 * ref.brasil.ob / ref.brasil.acid : null;
+  const trC = tipoPct(b.tipo), trUF = ref && tipoPct(ref.uf[uf].tipo), trBR = ref && tipoPct(ref.brasil.tipo);
+  const muC = mulPct(b.sexo), muUF = ref && mulPct(ref.uf[uf].sexo), muBR = ref && mulPct(ref.brasil.sexo);
+  const rank = Object.values(muns).filter(x => x.pop >= 10000).map(x => x.pop ? 1e5 * soma(x.a)[0] / x.pop / nAnos() : 0).sort((p, q) => q - p);
+  const pos = m.pop >= 10000 && taxa != null ? rank.findIndex(v => v <= taxa) + 1 : null;
+  // Pareto / ABC
+  const totC = b.cnae.reduce((x, y) => x + y[1], 0) || 1; let acc = 0;
+  const par = b.cnae.map(([c, n, ob]) => { acc += n; const cum = 100 * acc / totC; return {c, n, ob, cum, cls: cum - 100 * n / totC < 80 ? "A" : cum - 100 * n / totC < 95 ? "B" : "C"}; });
+  const nA = par.filter(x => x.cls === "A").length, pA = par.filter(x => x.cls === "A").reduce((x, y) => x + y.n, 0);
+  // tendência: últimos 6 meses válidos x 6 anteriores (todos os anos)
+  const ult = meses.slice(-6).map(x => (b.m[x] || [0])[0]), ant = meses.slice(-12, -6).map(x => (b.m[x] || [0])[0]);
+  const md = v => v.reduce((x, y) => x + y, 0) / (v.length || 1), varT = md(ant) ? 100 * (md(ult) / md(ant) - 1) : null;
+  const regs = {}; let totP = 0; for (const [p, n] of b.parte) { const r = regiao(p); regs[r] = (regs[r] || 0) + n; totP += n; }
+  const regTop = Object.entries(regs).filter(([k]) => k !== "outros").sort((x, y) => y[1] - x[1])[0];
+  const obTop = b.cnae.filter(x => x[2] > 0).sort((x, y) => y[2] - x[2])[0];
+  const ins = [
+    `<b>${nA} ${nA === 1 ? "setor responde" : "setores respondem"} por ${fmt1(100 * pA / totC)}%</b> dos acidentes (classe A da curva ABC). O nº 1 é ${esc(cap(descCnae(par[0]?.c)))}.`,
+    taxa != null && txUF ? `A taxa é <b>${fmt1(taxa / txUF)}× a de ${uf}</b> e ${fmt1(taxa / txBR)}× a do Brasil${pos ? ` (${pos}ª maior entre ${rank.length} cidades de ${uf} com 10 mil hab. ou mais)` : ""}.` : "",
+    regTop ? `<b>${NOMEREG[regTop[0]]}</b> concentram ${fmt1(100 * regTop[1] / (totP || 1))}% das lesões; a lesão mais comum é ${esc(rotulo(b.lesao[0]?.[0] || ""))}.` : "",
+    trC != null && trUF ? `${fmt1(trC)}% dos acidentes são <b>no trajeto</b> casa ↔ trabalho (${uf}: ${fmt1(trUF)}%).` : "",
+    varT != null && Math.abs(varT) >= 10 ? `Nos últimos 6 meses completos, os acidentes <b>${varT > 0 ? "subiram" : "caíram"} ${fmt1(Math.abs(varT))}%</b> em relação aos 6 anteriores.` : "",
+    O > 0 && obTop ? `Houve <b>${fmt(O)} ${O === 1 ? "óbito" : "óbitos"}</b> no período; o setor com mais mortes é ${esc(cap(descCnae(obTop[0])))} (${obTop[2]}).` : `Nenhum óbito registrado em CAT no período.`,
+  ].filter(Boolean);
+  const kpi = (t, v, sub, sp = "") => `<div class="kpi"><small>${t}</small><b>${v}</b>${sub}${sp}</div>`;
+  const cmp = (u, br, dec = 1) => `<div class="cmp"><span>${uf}: ${dec ? fmt1(u) : fmt(u)}</span><span>Brasil: ${dec ? fmt1(br) : fmt(br)}</span></div>`;
+  const faixas = ["14-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"];
+  const NRS = [...new Set(par.filter(x => x.cls === "A").flatMap(x => nrs(x.c)))];
+  $("#biCorpo").innerHTML = `
+  <div class="bi-cab"><div><div class="kicker">Painel BI · ${periodoTxt()} · ${mesesPer.length} meses completos</div><h2>${esc(m.n)}/${uf}</h2>
+    <div style="color:var(--ink2)">População ${fmt(m.pop)} (IBGE ${R.pop_ano || ""})</div></div>
+    <div>${taxa != null && txBR ? chipRazao(taxa / txBR, "do Brasil") : ""} ${taxa != null && txUF ? chipRazao(taxa / txUF, "de " + uf) : ""}</div></div>
+  <div class="insights"><h3>O que chama atenção</h3><ul style="margin:0;padding-left:18px">${ins.map(x => `<li>${x}</li>`).join("")}</ul></div>
+  <div class="bik">
+    ${kpi("Acidentes", fmt(A), `<div class="cmp"><span>${fmt1(A / (mesesPer.length || 1))} por mês</span></div>`, spark(serieA, 150, 30))}
+    ${kpi("Óbitos", fmt(O), `<div class="cmp"><span>no período</span></div>`, spark(serieO, 150, 30, "#5E1510"))}
+    ${kpi("Por 100 mil hab./ano", fmt1(taxa) + " " + seta(taxa, txUF), cmp(txUF, txBR))}
+    ${kpi("Letalidade (óbitos/mil)", fmt1(letC) + " " + (A >= 200 ? seta(letC, letBR) : ""), cmp(letUF, letBR))}
+    ${kpi("No trajeto", fmt1(trC) + "% " + seta(trC, trUF), cmp(trUF, trBR))}
+    ${kpi("Mulheres", fmt1(muC) + "%", cmp(muUF, muBR))}
+  </div>
+  <div class="bi-g2">
+    <div class="card"><h3>Acidentes por mês</h3><p class="sub">Barras: acidentes · linha: média móvel de 3 meses · só meses completos na fonte</p><div class="graf" style="height:270px"><canvas id="biMes"></canvas></div></div>
+    <div class="card"><h3>Tipo de acidente</h3><p class="sub">Período todo</p><div class="graf" style="height:270px"><canvas id="biTipo"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-bottom:14px"><h3>Pareto dos setores (CNAE) e curva ABC</h3><p class="sub">Barras: acidentes por setor · linha: % acumulado · A = até 80% dos acidentes, B = até 95%, C = o resto · período todo</p>
+    <div class="graf" style="height:300px"><canvas id="biPareto"></canvas></div>
+    <div style="overflow:auto;margin-top:12px"><table><tr><th>Classe</th><th>CNAE</th><th>Atividade</th><th class="n">Acidentes</th><th class="n">% acum.</th><th class="n">Óbitos</th><th>NRs ligadas</th></tr>
+    ${par.slice(0, 15).map(x => `<tr class="cl" onclick="abrirSetor('${x.c}')"><td><span class="abc ${x.cls}">${x.cls}</span></td><td>${x.c}</td><td>${esc(cap(descCnae(x.c)))}</td><td class="n">${fmt(x.n)}</td><td class="n">${fmt1(x.cum)}%</td><td class="n">${fmt(x.ob)}</td><td style="font-size:12px;color:var(--ink2)">${nrs(x.c).filter(n => !/NR-0[167]/.test(n)).map(n => n.split(" ")[0]).join(", ") || "—"}</td></tr>`).join("")}</table></div></div>
+  <div class="bi-g2b">
+    <div class="card"><h3>Profissões (CBO)</h3><p class="sub">As 15 que mais se acidentam · período todo</p><div style="overflow:auto"><table><tr><th>Profissão</th><th class="n">Acidentes</th><th></th><th class="n">Óbitos</th></tr>
+      ${b.cbo.map(([c, n, ob, d]) => `<tr><td>${esc(cap(d) || c)}</td><td class="n">${fmt(n)}</td><td style="width:90px"><div class="minibar"><i style="width:${100 * n / (b.cbo[0][1] || 1)}%;background:#E0782B"></i></div></td><td class="n">${fmt(ob)}</td></tr>`).join("")}</table></div></div>
+    <div class="card"><h3>Onde machuca</h3><p class="sub">Parte do corpo atingida</p><div class="corpo-wrap" style="grid-template-columns:150px 1fr"><div>${svgCorpo("corpoBI", 150)}</div><div class="barras" id="bCorpoBI"></div></div></div>
+  </div>
+  <div class="bi-g2b">
+    <div class="card"><h3>Tipo de lesão</h3><p class="sub">Natureza da lesão</p><div class="barras">${b.lesao.slice(0, 8).map(([n, v]) => `<div class="lin"><div><div class="nome">${esc(rotulo(n))}</div><div class="trilho"><i style="width:${100 * v / (b.lesao[0][1] || 1)}%;background:#E0782B"></i></div></div><div class="val">${fmt(v)}</div></div>`).join("")}</div></div>
+    <div class="card"><h3>O que causou</h3><p class="sub">Agente causador</p><div class="barras">${b.agente.slice(0, 8).map(([n, v]) => `<div class="lin"><div><div class="nome">${esc(rotulo(n))}</div><div class="trilho"><i style="width:${100 * v / (b.agente[0][1] || 1)}%;background:#16130F"></i></div></div><div class="val">${fmt(v)}</div></div>`).join("")}</div></div>
+  </div>
+  <div class="bi-g2b">
+    <div class="card"><h3>Quem se acidenta</h3><p class="sub">Faixa etária · período todo</p><div class="graf" style="height:240px"><canvas id="biIdade"></canvas></div></div>
+    <div class="card"><h3>Comparação com ${uf} e Brasil</h3><p class="sub">▲ vermelho = pior que o estado · ▼ verde = melhor</p>
+      <table><tr><th>Indicador</th><th class="n">${esc(m.n)}</th><th class="n">${uf}</th><th class="n">Brasil</th><th></th></tr>
+      <tr><td>Acidentes por 100 mil hab./ano</td><td class="n">${fmt1(taxa)}</td><td class="n">${fmt1(txUF)}</td><td class="n">${fmt1(txBR)}</td><td>${seta(taxa, txUF)}</td></tr>
+      <tr><td>Óbitos a cada mil acidentes</td><td class="n">${fmt1(letC)}</td><td class="n">${fmt1(letUF)}</td><td class="n">${fmt1(letBR)}</td><td>${A >= 200 ? seta(letC, letUF) : "<small>poucos casos</small>"}</td></tr>
+      <tr><td>% no trajeto</td><td class="n">${fmt1(trC)}%</td><td class="n">${fmt1(trUF)}%</td><td class="n">${fmt1(trBR)}%</td><td>${seta(trC, trUF)}</td></tr>
+      <tr><td>% mulheres</td><td class="n">${fmt1(muC)}%</td><td class="n">${fmt1(muUF)}%</td><td class="n">${fmt1(muBR)}%</td><td></td></tr>
+      </table>
+      <h3 style="margin-top:16px">NRs prioritárias (setores classe A)</h3>${NRS.map(n => `<span class="chip nr">${esc(n)}</span>`).join("")}</div>
+  </div>
+  <p class="sub">Fonte: CAT (INSS) e IBGE. Município do empregador. Detalhes e limitações na aba "Sobre os dados". <a href="#" onclick="abrirCidade('${cod}');return false">Abrir a ficha simples desta cidade →</a></p>`;
+  // gráficos
+  ["biMes", "biTipo", "biPareto", "biIdade"].forEach(kill);
+  const L = Object.keys(R.meses).filter(noPer), vals = L.map(x => R.meses[x][2] ? (b.m[x] || [0])[0] : null);
+  const mm3 = vals.map((v, i) => { const w = vals.slice(Math.max(0, i - 2), i + 1).filter(x => x != null); return v == null || w.length < 2 ? null : w.reduce((p, q) => p + q, 0) / w.length; });
+  BI.charts.biMes = new Chart($("#biMes"), {data: {labels: L.map(rotMes), datasets: [
+    {type: "bar", label: "Acidentes", data: vals, backgroundColor: "#F5C400", borderRadius: 4},
+    {type: "line", label: "Média 3 meses", data: mm3, borderColor: "#B8322A", tension: .35, pointRadius: 0, spanGaps: false}]},
+    options: {maintainAspectRatio: false, interaction: {mode: "index", intersect: false}, plugins: {legend: {position: "bottom"}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${c.raw == null ? "mês incompleto na fonte" : fmt1(c.raw)}`}}},
+      scales: {y: {beginAtZero: true, ticks: {callback: v => fmt(v), precision: 0}}, x: {grid: {display: false}, ticks: {maxRotation: 0, autoSkip: true, maxTicksLimit: 12}}}}});
+  const tp = Object.entries(b.tipo).sort((x, y) => y[1] - x[1]), tt = tp.reduce((x, y) => x + y[1], 0) || 1;
+  BI.charts.biTipo = new Chart($("#biTipo"), {type: "doughnut", data: {labels: tp.map(x => cap(x[0])), datasets: [{data: tp.map(x => x[1]), backgroundColor: ["#B8322A", "#F5C400", "#16130F", "#8C857A"]}]},
+    options: {maintainAspectRatio: false, cutout: "60%", plugins: {legend: {position: "bottom"}, tooltip: {callbacks: {label: c => `${c.label}: ${fmt(c.raw)} (${fmt1(100 * c.raw / tt)}%)`}}}}});
+  const P = par.slice(0, 15);
+  BI.charts.biPareto = new Chart($("#biPareto"), {data: {labels: P.map(x => x.c), datasets: [
+    {type: "bar", label: "Acidentes", data: P.map(x => x.n), backgroundColor: P.map(x => x.cls === "A" ? "#B8322A" : x.cls === "B" ? "#F5C400" : "#D9D4C8"), borderRadius: 4, yAxisID: "y"},
+    {type: "line", label: "% acumulado", data: P.map(x => x.cum), borderColor: "#16130F", pointRadius: 3, yAxisID: "y2"},
+    {type: "line", label: "80%", data: P.map(() => 80), borderColor: "#8C857A", borderDash: [6, 4], pointRadius: 0, yAxisID: "y2"}]},
+    options: {maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      plugins: {legend: {position: "bottom"}, tooltip: {callbacks: {title: it => `${P[it[0].dataIndex].c} · ${cap(descCnae(P[it[0].dataIndex].c))}`, label: c => c.dataset.yAxisID === "y2" ? `${c.dataset.label}: ${fmt1(c.raw)}%` : `Acidentes: ${fmt(c.raw)}`}}},
+      scales: {y: {beginAtZero: true, ticks: {precision: 0}}, y2: {position: "right", min: 0, max: 100, grid: {display: false}, ticks: {callback: v => v + "%"}}, x: {grid: {display: false}}},
+      onClick: (e, el) => { if (el[0]) abrirSetor(P[el[0].index].c); }}});
+  BI.charts.biIdade = new Chart($("#biIdade"), {type: "bar", data: {labels: faixas.map(f => f + " anos"), datasets: [{data: faixas.map(f => b.idade[f] || 0), backgroundColor: "#E0782B", borderRadius: 6}]},
+    options: {maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => fmt(c.raw) + " acidentes"}}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}, x: {grid: {display: false}}}}});
+  const reg = pintaCorpo("#corpoBI", b.parte);
+  $("#bCorpoBI").innerHTML = reg.slice(0, 6).map(([r, v, f]) => `<div class="lin"><div class="nome">${NOMEREG[r]}</div><div class="val">${fmt1(100 * f)}%<small>${fmt(v)}</small></div></div>`).join("");
+}
+$("#biShare").onclick = async () => { if (!BI.cod) return; const url = location.href; try { if (navigator.share) { await navigator.share({title: "Painel BI · Mapa de Risco Brasil", url}); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(url); toast("Link do painel copiado"); } catch (e) { prompt("Copie o link:", url); } };
+$("#biPrint").onclick = () => { if (!BI.cod) return; document.body.classList.add("imprimindo-bi"); window.print(); setTimeout(() => document.body.classList.remove("imprimindo-bi"), 500); };
 /* ================= abas e rotas ================= */
 function irAba(id, semHash) {
   $$("#abas button").forEach(b => b.classList.toggle("on", b.dataset.a === id));
   $$("section.aba").forEach(s => s.classList.toggle("on", s.id === id));
   if (id === "mapa" && R) setTimeout(iniciarMapa, 30);
+  if (id === "bi" && R && !BI.cod) abrirBI("313440");
   if (!semHash) { history.replaceState(null, "", "#" + id); scrollTo({top: 0, behavior: "smooth"}); }
 }
 $$("#abas button").forEach(b => b.onclick = () => irAba(b.dataset.a));
 function rota(h) {
   if (h.startsWith("cidade-")) abrirCidade(h.slice(7));
   else if (h.startsWith("setor-")) abrirSetor(h.slice(6));
+  else if (h.startsWith("bi-")) abrirBI(h.slice(3));
   else if (document.getElementById(h)) irAba(h, true);
 }
 

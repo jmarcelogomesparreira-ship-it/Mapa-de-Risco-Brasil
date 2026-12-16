@@ -16,6 +16,8 @@ Feito para dois públicos:
 | ![A história](docs/1_historia.png) | ![Mapa 3D](docs/2_mapa.png) |
 | **Ficha da cidade (Iturama/MG)** | **Ficha do setor (fabricação de açúcar)** |
 | ![Cidade](docs/3_cidade.png) | ![Setor](docs/4_setor.png) |
+| **Painel BI (Iturama/MG)** | |
+| ![Painel BI](docs/8_painel_bi.png) | |
 | **Rankings** | **Modo TV** |
 | ![Rankings](docs/5_ranking.png) | ![Modo TV](docs/7_tv3d.png) |
 
@@ -32,6 +34,7 @@ Feito para dois públicos:
 |---|---|
 | **A história** | "A cada X horas um trabalhador morre", tendência ano a ano, setores líderes, boneco do corpo atingido, idade e tipo de acidente |
 | **Mapa 3D** | Estados "levantam" conforme o risco (acidentes, por 100 mil hab. ou óbitos). Clique num estado para ver o mapa das cidades |
+| **Painel BI** | Escolha a cidade: KPIs comparados com estado e Brasil, evolução mês a mês, Pareto e curva ABC dos setores, profissões, lesões, causas, idade, NRs prioritárias e frases automáticas com o que chama atenção. Imprime em PDF |
 | **Ferramenta** | Busca por cidade ou setor, ficha completa, comparação entre cidades, NRs sugeridas, exportar CSV |
 | **Rankings** | Setores mais letais (óbitos a cada mil acidentes), cidades com maior taxa, profissões |
 | **Modo TV** | Telas girando a cada 12 s, no estilo de sala de controle, para deixar na TV do SESMT |
