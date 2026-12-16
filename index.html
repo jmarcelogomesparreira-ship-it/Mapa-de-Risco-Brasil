@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(244,243,239,.94);backdro
 .logo{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
 .placa{width:22px;height:22px;background:var(--amarelo);border:2.5px solid var(--preto);transform:rotate(45deg);border-radius:3px;display:grid;place-items:center}
 .placa b{transform:rotate(-45deg);font-size:12px;line-height:1}
-nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
 nav button{background:none;border:0;padding:8px 13px;border-radius:999px;color:var(--ink2);cursor:pointer;white-space:nowrap}
 nav button.on{background:var(--preto);color:#fff}
 .zebra{height:5px;background:repeating-linear-gradient(-45deg,var(--amarelo) 0 12px,var(--preto) 12px 24px)}
@@ -122,7 +122,8 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
 /* Painel BI */
 .bi-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--preto);color:#fff;border-radius:var(--r);padding:12px 14px;margin-bottom:16px}
 .bi-top label{font-size:12px;color:#C9C3B8;display:block;margin-bottom:3px}
-.bi-top input,.bi-top select{min-width:180px}
+.bi-top input,.bi-top select{min-width:200px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff;color:var(--ink);box-sizing:border-box}
+.bi-top label{line-height:1.2}
 .bi-top .btn{border-color:var(--amarelo)}
 .bi-cab{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:12px}
 .bi-cab h2{font-family:var(--serif);font-size:38px;margin:0;font-weight:600;letter-spacing:-.01em}
@@ -175,6 +176,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
 .tvl .tr{height:16px;background:#13242F;border-radius:9px;overflow:hidden}.tvl .tr i{display:block;height:100%;background:linear-gradient(90deg,#FFC145,#FF3B30);border-radius:9px;transition:width 1.2s}
 .tvl .lin span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media (max-width:900px){
+  nav{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
   .bloco,.mapa-grid,.corpo-wrap{grid-template-columns:1fr}
   #palco{height:440px}.painel{max-height:none}
   .top{height:auto;flex-wrap:wrap;padding:10px 0}
