@@ -407,7 +407,11 @@ async function iniciar() {
   try {
     R = await J("data/resumo.json");
   } catch (e) {
-    $("#heroTit").textContent = "Os dados ainda estão sendo coletados pelo robô. Volte em alguns minutos.";
+    $("main").innerHTML = `<section class="aba on" style="padding:60px 0"><div class="kicker">Em preparação</div>
+      <h1 style="font-family:var(--serif);font-size:clamp(30px,5vw,52px);line-height:1.08;margin:10px 0 14px;max-width:820px">Os dados oficiais da CAT estão sendo carregados.</h1>
+      <p style="font-family:var(--serif);font-size:19px;color:var(--ink2);max-width:720px">O Mapa de Risco Brasil vai mostrar milhões de acidentes de trabalho comunicados ao INSS, por estado, cidade, setor e profissão, com mapa 3D e ficha de riscos de cada um dos 5.570 municípios. Volte em breve.</p>
+      <div class="aviso" style="max-width:720px">Fontes: Comunicações de Acidente de Trabalho (INSS/Dataprev) e IBGE.</div></section>`;
+    $("#ano").style.display = "none"; $("#btnTv").style.display = "none";
     return;
   }
   const sel = $("#ano");
