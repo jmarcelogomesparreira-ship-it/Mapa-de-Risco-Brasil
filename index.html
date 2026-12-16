@@ -119,6 +119,21 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--amarelo2)}
 .sobre p,.sobre li{font-size:15.5px;color:var(--ink2);max-width:820px}
 .vazio{padding:40px;text-align:center;color:var(--ink2)}
 footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-size:13px}
+/* impressão da ficha */
+.so-print{display:none}
+@media print{
+  @page{margin:12mm}
+  html,body{background:#fff}
+  header,footer,.ferr-top,#tv,#tip,.aviso:first-child{display:none!important}
+  section.aba{display:none!important} section#ferramenta{display:block!important;padding:0}
+  .so-print{display:block;font-size:11px;color:#555;border-bottom:2px solid #16130F;padding-bottom:6px;margin-bottom:10px}
+  .card,.kpi{break-inside:avoid;border-color:#ccc}
+  .grid3{grid-template-columns:1fr 1fr}
+  .kpis{grid-template-columns:repeat(4,1fr)!important}
+  .barras .nome{white-space:normal}
+  .toast{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 /* TV */
 #tv{position:fixed;inset:0;background:#0D1418;color:#E8EEF1;z-index:100;display:none;flex-direction:column}
 #tv.on{display:flex}
@@ -206,8 +221,20 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
     </div>
   </div>
 
+  <div class="bloco um" style="margin-bottom:18px">
+    <div class="texto" style="max-width:780px">
+      <div class="kicker">4 · Como acontece</div>
+      <h2 id="tComo">A lesão e a causa</h2>
+      <p id="pComo"></p>
+    </div>
+  </div>
+  <div class="bloco" style="margin-top:0">
+    <div class="card"><h3>Tipo de lesão</h3><p class="sub">Natureza da lesão informada na CAT</p><div class="barras" id="bLesao"></div></div>
+    <div class="card"><h3>O que causou</h3><p class="sub">Agente causador informado na CAT</p><div class="barras" id="bAgente"></div></div>
+  </div>
+
   <div class="bloco">
-    <div class="card"><h3>Idade de quem se acidenta</h3><p class="sub">Faixa etária na data do acidente</p><div class="graf" style="height:250px"><canvas id="gIdade"></canvas></div></div>
+    <div class="card"><h3>Quem se acidenta</h3><p class="sub">Sexo e faixa etária</p><div id="sexoBar"></div><div class="graf" style="height:230px"><canvas id="gIdade"></canvas></div></div>
     <div class="card"><h3>Tipo de acidente</h3><p class="sub">Típico (no trabalho), trajeto (casa ↔ trabalho) ou doença do trabalho</p><div class="graf" style="height:250px"><canvas id="gTipo"></canvas></div></div>
   </div>
 
@@ -239,8 +266,11 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
   <div class="ferr-top">
     <div class="busca"><input type="search" id="q" placeholder="Digite uma cidade (Iturama) ou um setor (cana, frigorífico, 1071)…" autocomplete="off"><div class="sug" id="sug"></div></div>
     <button class="btn" id="btnComparar" title="Comparar com outra cidade">⇄ Comparar</button>
+    <button class="btn" id="btnShare" title="Copiar link desta ficha">🔗 Compartilhar</button>
+    <button class="btn" id="btnPrint" title="Imprimir ou salvar em PDF">🖨 Imprimir / PDF</button>
     <button class="btn am" id="btnExport">⬇ Exportar CSV</button>
   </div>
+  <div id="printCab" class="so-print"></div>
   <div class="ficha" id="ficha"><div class="vazio">Busque uma cidade ou um setor. Exemplos:
     <div style="margin-top:12px"><button class="btn" onclick="abrirCidadeNome('Iturama')">Iturama/MG</button> <button class="btn" onclick="abrirSetor('1071')">Fabricação de açúcar</button> <button class="btn" onclick="abrirSetor('1011')">Frigorífico (abate de bovinos)</button> <button class="btn" onclick="abrirSetor('4120')">Construção de edifícios</button></div></div></div>
 </section>
@@ -365,6 +395,39 @@ function nrs(cnae) {
   return [...s];
 }
 
+
+/* ================= rótulos limpos (a CAT corta os textos em 20 letras) ================= */
+const ROT = {
+  "corte, laceracao, fe": "Corte, laceração, ferida", "lesao imediata": "Lesão imediata", "lesao imediata, nic": "Lesão imediata (outras)",
+  "contusao, esmagament": "Contusão, esmagamento", "escoriacao, abrasao": "Escoriação, abrasão", "distensao, torcao": "Distensão, torção",
+  "outras lesoes, nic": "Outras lesões", "luxacao": "Luxação", "queimadura ou escald": "Queimadura ou escaldadura", "lesoes multiplas": "Lesões múltiplas",
+  "doenca, nic": "Doença (outras)", "inflamacao de articu": "Inflamação de articulação", "queimadura quimica (": "Queimadura química",
+  "doenca contagiosa ou": "Doença contagiosa ou infecciosa",
+  "motocicleta, motonet": "Motocicleta, motoneta", "rua e estrada - supe": "Rua e estrada (superfície)", "chao - superficie ut": "Chão (superfície de trabalho)",
+  "veiculo rodoviario m": "Veículo rodoviário motorizado", "veiculo, nic": "Veículo (outros)", "metal - inclui liga": "Metal (inclui ligas)",
+  "agente do acidente,": "Agente não especificado", "agente do acidente i": "Agente não identificado", "escada permanente cu": "Escada permanente",
+  "faca, facao- ferrame": "Faca, facão", "impacto de pes. cont": "Impacto de pessoa contra objeto", "maquina, nic": "Máquina (outras)",
+  "calcada ou caminho p": "Calçada ou caminho de pedestres", "queda de pes. com di": "Queda de pessoa com diferença de nível",
+  "agente infeccioso ou": "Agente infeccioso ou parasitário", "ser vivo, nic": "Ser vivo (outros)", "produto biologico (s": "Produto biológico",
+  "ferramenta manual se": "Ferramenta manual sem força motriz", "madeira (toro, madei": "Madeira", "serra - maquina": "Serra (máquina)",
+  "ferramenta, maquina,": "Ferramenta, máquina, equipamento", "escada movel ou fixa": "Escada móvel ou fixa", "piso de edificio - s": "Piso de edifício",
+  "impacto sofrido por": "Impacto sofrido pela pessoa", "caixa, engradado, ca": "Caixa, engradado, caixote", "ataque de ser vivo,": "Ataque de ser vivo",
+  "vidraria, fibra de v": "Vidraria, fibra de vidro", "esforco excessivo, n": "Esforço excessivo", "particulas - nao ide": "Partículas não identificadas",
+  "maquina textil": "Máquina têxtil", "animal vivo": "Animal vivo",
+  "pe (exceto artelhos)": "Pé (exceto dedos do pé)", "mao (exceto punho ou": "Mão (exceto punho e dedos)", "perna (entre o torno": "Perna (entre tornozelo e joelho)",
+  "braco (entre o punho": "Braço (entre punho e ombro)", "partes multiplas - a": "Partes múltiplas", "articulacao do torno": "Tornozelo",
+  "perna (do tornozelo,": "Perna", "antebraco (entre o p": "Antebraço", "cabeca, partes multi": "Cabeça (várias partes)", "dorso (inclusive mus": "Dorso, coluna",
+  "olho (inclusive nerv": "Olho", "membros superiores,": "Membros superiores", "membros inferiores,": "Membros inferiores", "ombro": "Ombro",
+};
+const ACENTO = [[/\bmao\b/g, "mão"], [/\bpe\b/g, "pé"], [/cao\b/g, "ção"], [/coes\b/g, "ções"], [/sao\b/g, "são"], [/ao\b/g, "ão"], [/agricola/g, "agrícola"], [/eletric/g, "elétric"], [/plastic/g, "plástic"], [/quimic/g, "químic"], [/lesoes/g, "lesões"], [/\bnic\b/g, "(outros)"],
+  [/veiculo/g, "veículo"], [/maquina/g, "máquina"], [/superficie/g, "superfície"], [/cabeca/g, "cabeça"], [/braco/g, "braço"], [/quimic/g, "químic"], [/doenca/g, "doença"]];
+function rotulo(t) {
+  const k = String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (ROT[k]) return ROT[k];
+  let x = k; for (const [a, b] of ACENTO) x = x.replace(a, b);
+  if (String(t).trim().length >= 20) x = x.replace(/[\s,(\-]+[^\s,(\-]*$/, "").replace(/[\s,(\-]+$/, "") + "…";
+  return x.charAt(0).toUpperCase() + x.slice(1);
+}
 /* ================= corpo ================= */
 function regiao(p) {
   const t = String(p).toLowerCase();
@@ -487,7 +550,7 @@ function historia() {
   const mxr = reg[0]?.[1] || 1;
   $("#bCorpo").innerHTML = reg.map(([r, v, f]) => `<div class="lin"><div><div class="nome">${NOMEREG[r]}</div><div class="trilho"><i style="width:${100 * v / mxr}%;background:${cor(v / mxr)}"></i></div></div><div class="val">${fmt1(100 * f)}%<small>${fmt(v)}</small></div></div>`).join("");
   const top1 = reg.find(r => r[0] !== "outros");
-  if (top1) { $("#tCorpo").textContent = `${NOMEREG[top1[0]]}: ${fmt1(100 * top1[2])}% dos acidentes`; $("#pCorpo").textContent = `A parte do corpo mais atingida isoladamente é "${partes[0] ? cap(partes[0][0]) : ""}". Mãos e dedos costumam liderar porque estão na frente de máquinas, ferramentas e facas, e é exatamente aí que a NR-12 (proteção de máquinas) e o EPI certo fazem diferença.`; }
+  if (top1) { $("#tCorpo").textContent = `${NOMEREG[top1[0]]}: ${fmt1(100 * top1[2])}% dos acidentes`; $("#pCorpo").textContent = `A parte do corpo mais atingida isoladamente é "${partes[0] ? rotulo(partes[0][0]) : ""}". Mãos e dedos costumam liderar porque estão na frente de máquinas, ferramentas e facas, e é exatamente aí que a NR-12 (proteção de máquinas) e o EPI certo fazem diferença.`; }
 
   // idade e tipo
   const faixas = ["14-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"], id = {};
@@ -495,6 +558,14 @@ function historia() {
   if (gIdade) gIdade.destroy();
   gIdade = new Chart($("#gIdade"), {type: "bar", data: {labels: faixas.map(f => f + " anos"), datasets: [{data: faixas.map(f => id[f] || 0), backgroundColor: "#E0782B", borderRadius: 6}]},
     options: {maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => fmt(c.raw) + " acidentes"}}}, scales: {y: {ticks: {callback: v => fmt(v)}}, x: {grid: {display: false}}}}});
+  // como acontece
+  const lis = (lst, id, corBarra) => { const mx = lst[0]?.[1] || 1, tot = lst.reduce((x, y) => x + y[1], 0) || 1;
+    $(id).innerHTML = lst.slice(0, 8).map(([n, v]) => `<div class="lin"><div><div class="nome">${esc(rotulo(n))}</div><div class="trilho"><i style="width:${100 * v / mx}%;background:${corBarra}"></i></div></div><div class="val">${fmt1(100 * v / tot)}%<small>${fmt(v)}</small></div></div>`).join(""); return tot; };
+  const les = somaLista(R.lesao), age = somaLista(R.agente);
+  const tl = lis(les, "#bLesao", "#E0782B"); const ta = lis(age, "#bAgente", "#16130F");
+  if (les[0] && age[0]) { $("#tComo").textContent = `${rotulo(les[0][0])}: a lesão mais comum`; $("#pComo").textContent = `Entre as CATs com lesão informada, "${rotulo(les[0][0])}" aparece em ${fmt1(100 * les[0][1] / tl)}% dos casos. Na causa, "${rotulo(age[0][0])}" lidera, com ${fmt1(100 * age[0][1] / ta)}%: uma parte grande dos acidentes envolve o trânsito, no trajeto ou a serviço.`; }
+  const sx = somaLista(R.sexo), tsx = sx.reduce((x, y) => x + y[1], 0) || 1, hom = (sx.find(x => /^masc/i.test(x[0])) || [0, 0])[1], mul = (sx.find(x => /^fem/i.test(x[0])) || [0, 0])[1];
+  $("#sexoBar").innerHTML = `<div style="display:flex;height:30px;border-radius:8px;overflow:hidden;margin:4px 0 6px;font-size:13px;font-weight:500"><div style="width:${100 * hom / tsx}%;background:#16130F;color:#fff;display:flex;align-items:center;padding-left:10px">Homens ${fmt1(100 * hom / tsx)}%</div><div style="flex:1;background:#F5C400;display:flex;align-items:center;justify-content:flex-end;padding-right:10px">Mulheres ${fmt1(100 * mul / tsx)}%</div></div><p class="sub" style="margin:0 0 6px">${fmt(hom)} homens e ${fmt(mul)} mulheres no período</p>`;
   if (gTipo) gTipo.destroy();
   gTipo = new Chart($("#gTipo"), {type: "doughnut", data: {labels: tipos.map(t => cap(t[0])), datasets: [{data: tipos.map(t => t[1]), backgroundColor: ["#B8322A", "#F5C400", "#16130F", "#8C857A", "#E0782B", "#DDD"]}]},
     options: {maintainAspectRatio: false, cutout: "62%", plugins: {legend: {position: "right"}, tooltip: {callbacks: {label: c => `${c.label}: ${fmt(c.raw)} (${fmt1(100 * c.raw / (totT || 1))}%)`}}}}});
@@ -750,7 +821,7 @@ async function abrirSetor(cod, manter) {
     </div>
     <div class="grid3">
       <div class="card"><h3>NRs ligadas à atividade</h3><p class="sub">Comece a gestão de riscos por aqui</p>${nrs(cod).map(n => `<span class="chip nr">${esc(n)}</span>`).join("")}
-        <h3 style="margin-top:14px">O que mais causa acidente</h3><p class="sub">Agente causador</p><div class="barras">${det.agente.map(([p, n]) => `<div class="lin"><div class="nome">${esc(cap(p))}</div><div class="val">${fmt(n)}</div></div>`).join("") || "<p class='sub'>—</p>"}</div></div>
+        <h3 style="margin-top:14px">O que mais causa acidente</h3><p class="sub">Agente causador</p><div class="barras">${det.agente.map(([p, n]) => `<div class="lin"><div class="nome">${esc(rotulo(p))}</div><div class="val">${fmt(n)}</div></div>`).join("") || "<p class='sub'>—</p>"}</div></div>
       <div class="card"><h3>Onde machuca</h3><p class="sub">Parte do corpo atingida</p><div class="corpo-wrap" style="grid-template-columns:120px 1fr"><div>${svgCorpo("corpoSet", 120)}</div><div class="barras" id="bCorpoSet"></div></div></div>
       <div class="card"><h3>Estados</h3><p class="sub">Acidentes do setor por UF (período todo)</p><div class="barras">${ufs.slice(0, 10).map(([u, n]) => `<div class="lin"><div><div class="nome">${UFS[u]}</div><div class="trilho"><i style="width:${100 * n / mxu}%"></i></div></div><div class="val">${fmt(n)}</div></div>`).join("")}</div></div>
       <div class="card"><h3>Cidades com mais acidentes no setor</h3><p class="sub">Clique para abrir a cidade</p><table>${det.mun.map(([m, n, nome]) => `<tr class="cl" onclick="abrirCidade('${m}')"><td>${esc(nome)}/${UF_COD[m.slice(0, 2)] || ""}</td><td class="n">${fmt(n)}</td></tr>`).join("")}</table></div>
@@ -758,6 +829,18 @@ async function abrirSetor(cod, manter) {
   const reg = pintaCorpo("#corpoSet", det.parte);
   $("#bCorpoSet").innerHTML = reg.slice(0, 5).map(([r, v, f]) => `<div class="lin"><div class="nome">${NOMEREG[r]}</div><div class="val">${fmt1(100 * f)}%</div></div>`).join("");
 }
+function toast(t) { const d = document.createElement("div"); d.textContent = t; d.className = "toast"; d.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#16130F;color:#fff;padding:10px 16px;border-radius:999px;z-index:200;font-size:14px"; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+$("#btnShare").onclick = async () => {
+  if (!FICHA.tipo) { alertaFicha("Abra uma cidade ou um setor para compartilhar."); return; }
+  const url = location.href, titulo = document.querySelector(".ficha-cab h2")?.textContent || "Mapa de Risco Brasil";
+  try { if (navigator.share) { await navigator.share({title: "Mapa de Risco Brasil · " + titulo, url}); return; } } catch (e) { if (e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); toast("Link copiado: cole no WhatsApp ou no e-mail"); } catch (e) { prompt("Copie o link:", url); }
+};
+$("#btnPrint").onclick = () => {
+  if (!FICHA.tipo) { alertaFicha("Abra uma cidade ou um setor para imprimir."); return; }
+  $("#printCab").textContent = `Mapa de Risco Brasil · ficha gerada em ${new Date().toLocaleDateString("pt-BR")} · Fonte: CAT (INSS) e IBGE · ${location.href}`;
+  window.print();
+};
 $("#btnExport").onclick = () => {
   if (!FICHA.csv) { alertaFicha("Abra uma cidade ou um setor para exportar."); return; }
   const txt = "﻿" + FICHA.csv.map(l => l.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
