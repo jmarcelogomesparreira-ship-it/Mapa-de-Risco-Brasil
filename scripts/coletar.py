@@ -37,7 +37,7 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
-def get(url, tentativas=4, timeout=600):
+def get(url, tentativas=4, timeout=(30, 600)):
     for i in range(tentativas):
         try:
             r = S.get(url, timeout=timeout)
@@ -50,16 +50,39 @@ def get(url, tentativas=4, timeout=600):
 
 
 # ---------- 1. descobrir os arquivos da CAT ----------
+PORTAIS = [
+    ("https://dadosabertos.inss.gov.br/api/3/action/package_show", [
+        "inss-comunicacao-de-acidente-de-trabalho-cat",
+        "comunicacoes-de-acidente-de-trabalho-cat-plano-de-dados-abertos-jun-2023-a-dez-2027"]),
+    ("https://dados.gov.br/api/3/action/package_show", [
+        "inss-comunicacao-de-acidente-de-trabalho-cat"]),
+    (CKAN, [DATASET]),
+]
+
+
 def recursos_cat():
-    r = get(f"{CKAN}?id={DATASET}", timeout=120)
-    res = r.json()["result"]["resources"]
-    out = []
-    for x in res:
-        u = x.get("url") or ""
-        f = (x.get("format") or "").lower()
-        if u.lower().endswith((".csv", ".zip")) or f in ("csv", "zip"):
-            out.append({"nome": x.get("name") or u.rsplit("/", 1)[-1], "url": u})
-    return out
+    out, vistos = [], set()
+    for api, slugs in PORTAIS:
+        for slug in slugs:
+            r = get(f"{api}?id={slug}", tentativas=2, timeout=(20, 120))
+            if r is None:
+                continue
+            try:
+                res = r.json()["result"]["resources"]
+            except Exception as e:
+                print("  resposta inesperada", api, slug, e, flush=True)
+                continue
+            for x in res:
+                u = x.get("url") or ""
+                f = (x.get("format") or "").lower()
+                chave = u.rsplit("/", 1)[-1].lower()
+                if (u.lower().endswith((".csv", ".zip")) or f in ("csv", "zip")) and chave not in vistos:
+                    vistos.add(chave)
+                    out.append({"nome": x.get("name") or chave, "url": u})
+        if out:
+            print(f"fonte usada: {api} ({len(out)} arquivos)", flush=True)
+            return out
+    raise SystemExit("Nenhum portal da CAT respondeu (INSS, dados.gov.br, Dataprev).")
 
 
 def ler_csv(raw):
@@ -241,6 +264,7 @@ UFNOME = {"RO": "Rondônia", "AC": "Acre", "AM": "Amazonas", "RR": "Roraima", "P
           "PR": "Paraná", "SC": "Santa Catarina", "RS": "Rio Grande do Sul", "MS": "Mato Grosso do Sul",
           "MT": "Mato Grosso", "GO": "Goiás", "DF": "Distrito Federal"}
 UF_POR_NOME = {norm(n): s for s, n in UFNOME.items()}
+MESES_VISTOS = set()
 
 
 # ---------- 3. IBGE ----------
@@ -312,6 +336,15 @@ def main():
             meta["erros"].append(f"{x['nome']}: {e}"); continue
         m = mapear_colunas(df.columns)
         meta["colunas"][x["nome"]] = {"lidas": list(df.columns)[:40], "mapa": m}
+        # evita contar duas vezes o mesmo período (arquivos repetidos entre os dois conjuntos)
+        if m.get("data"):
+            meses = df[m["data"]].astype(str).str.extract(r"((?:19|20)\d{2})\D?(0[1-9]|1[0-2])")
+            meses = (meses[0] + "-" + meses[1]).dropna()
+            if len(meses) and meses.isin(MESES_VISTOS).mean() > 0.8:
+                print("   pulado: período já lido em outro arquivo", flush=True)
+                meta["erros"].append(f"{x['nome']}: duplicado, ignorado")
+                continue
+            MESES_VISTOS.update(meses.value_counts()[lambda s: s > 50].index)
         anos_nome = re.findall(r"(20\d{2})", x["nome"] + x["url"])
         A.add(df, m, int(anos_nome[0]) if anos_nome else None)
         meta["arquivos"].append({"nome": x["nome"], "linhas": len(df)})
