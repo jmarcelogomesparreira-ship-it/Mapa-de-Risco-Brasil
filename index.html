@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(244,243,239,.94);backdro
 .logo{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
 .placa{width:22px;height:22px;background:var(--amarelo);border:2.5px solid var(--preto);transform:rotate(45deg);border-radius:3px;display:grid;place-items:center}
 .placa b{transform:rotate(-45deg);font-size:12px;line-height:1}
-nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}
 nav button{background:none;border:0;padding:8px 13px;border-radius:999px;color:var(--ink2);cursor:pointer;white-space:nowrap}
 nav button.on{background:var(--preto);color:#fff}
 .zebra{height:5px;background:repeating-linear-gradient(-45deg,var(--amarelo) 0 12px,var(--preto) 12px 24px)}
@@ -280,6 +280,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink3);font-si
   <ul>
     <li><b>Só trabalho com carteira assinada.</b> Informais, MEIs, autônomos e servidores com regime próprio não emitem CAT pelo INSS.</li>
     <li><b>Subnotificação.</b> Nem todo acidente vira CAT. Acidentes reconhecidos só por nexo técnico (sem CAT) não estão aqui. O número real é maior.</li>
+    <li><b>Cerca de 3% das CATs vêm sem município</b> ("ignorado"): entram no total do Brasil, mas não aparecem em nenhum estado ou cidade.</li>
     <li><b>O município é o do empregador</b>, não necessariamente o lugar onde o acidente aconteceu. Uma empresa com sede em outra cidade "leva" os acidentes para lá.</li>
     <li><b>Taxa por 100 mil habitantes</b> usa a população total, não o número de trabalhadores. É uma aproximação: cidades com muita indústria e pouca gente aparecem altas, e isso é justamente um sinal de risco local.</li>
     <li><b>Meses incompletos na fonte.</b> Em alguns meses (set/2024 a mai/2025, nov–dez/2025 e o mês mais recente) o INSS publicou bem menos CATs que o normal. Mês com menos da metade da mediana mensal fica fora de todas as contas, e as taxas são anualizadas pelos meses completos de cada ano.</li>
@@ -465,7 +466,7 @@ function historia() {
   const var_ = 100 * (med(fim) / (med(ini) || 1) - 1), pico = MV.reduce((m, x) => x[1][0] > m[1][0] ? x : m, MV[0]);
   const ruins = ML.filter(m => !R.meses[m][2]).length;
   $("#tTend").textContent = var_ >= 0 ? `Os acidentes por mês subiram ${fmt1(var_)}%` : `Os acidentes por mês caíram ${fmt1(-var_)}%`;
-  $("#pTend").textContent = `Comparando os 6 primeiros meses completos da série com os 6 últimos. O mês com mais registros foi ${rotMes(pico[0])}, com ${fmt(pico[1][0])} acidentes. Atenção: em ${ruins} meses o INSS publicou bem menos CATs que o normal (barras cinza); esses meses ficam fora de todas as contas para não parecer que os acidentes caíram.`;
+  $("#pTend").textContent = `Comparando os 6 primeiros meses completos da série com os 6 últimos. O mês com mais registros foi ${rotMes(pico[0])}, com ${fmt(pico[1][0])} acidentes. Atenção: em ${ruins} meses o INSS publicou bem menos CATs que o normal (barras cinza); esses meses ficam fora de todas as contas para não parecer que os acidentes caíram. Alta nos registros também pode refletir mais emprego formal e mais notificação (CAT pelo eSocial), não só mais acidentes.`;
   if (gAno) gAno.destroy();
   gAno = new Chart($("#gAno"), {data: {labels: ML.map(rotMes), datasets: [
       {type: "bar", label: "Acidentes", data: ML.map(m => R.meses[m][0]), backgroundColor: ML.map(m => !R.meses[m][2] ? "#D9D4C8" : anosSel().includes(m.slice(0, 4)) ? "#F5C400" : "#EDE6CF"), borderRadius: 4, yAxisID: "y"},
@@ -477,7 +478,7 @@ function historia() {
   // setores
   const set = R.cnae.map(c => ({...c, ...(() => { const [x, y] = soma(c.anos); return {sa: x, so: y}; })()})).sort((p, q) => q.sa - p.sa).slice(0, 10);
   const mx = set[0]?.sa || 1;
-  $("#bSetores").innerHTML = set.map(c => `<div class="lin" onclick="abrirSetor('${c.cod}')"><div><div class="nome">${esc(c.cod)} · ${esc(cap(c.desc))}</div><div class="trilho"><i style="width:${100 * c.sa / mx}%"></i></div></div><div class="val">${fmt(c.sa)}<small>${fmt(c.so)} óbitos</small></div></div>`).join("");
+  $("#bSetores").innerHTML = set.map(c => `<div class="lin" onclick="abrirSetor('${c.cod}')"><div><div class="nome">${esc(c.cod)} · ${esc(cap(c.desc || descCnae(c.cod)))}</div><div class="trilho"><i style="width:${100 * c.sa / mx}%"></i></div></div><div class="val">${fmt(c.sa)}<small>${fmt(c.so)} óbitos</small></div></div>`).join("");
   if (set[0]) { $("#tSet").textContent = `${cap(set[0].desc)} lidera`; $("#pSet").textContent = `No período ${periodoTxt()}, o setor "${cap(set[0].desc)}" (CNAE ${set[0].cod}) teve ${fmt(set[0].sa)} acidentes comunicados, ${fmt1(100 * set[0].sa / (a || 1))}% do total do país. Os 10 primeiros setores somam ${fmt1(100 * set.reduce((s, c) => s + c.sa, 0) / (a || 1))}% de todos os acidentes.`; }
 
   // corpo
@@ -500,7 +501,7 @@ function historia() {
 }
 function relogio() {
   const porSeg = janela12().a / (365 * 86400), t0 = Date.now();
-  setInterval(() => { const n = Math.floor((Date.now() - t0) / 1000 * porSeg); $("#relCont").textContent = fmt(n); const tv = $("#tvRel"); if (tv) tv.textContent = `${fmt(n)} acidentes desde que a tela abriu`; }, 1000);
+  setInterval(() => { const n = Math.floor((Date.now() - t0) / 1000 * porSeg); $("#relCont").textContent = fmt(n); const tv = $("#tvRel"); if (tv) tv.textContent = `${fmt(n)} ${n === 1 ? "acidente" : "acidentes"} desde que a tela abriu`; }, 1000);
 }
 
 /* ================= MAPA 3D ================= */
@@ -597,7 +598,7 @@ async function painelUF(uf) {
   const taxa = d.pop ? 1e5 * a / d.pop / nAnos() : null, taxaBR = popBR ? 1e5 * br[0] / popBR / nAnos() : null;
   const serie = R.anos.map(y => ((d.anos[y] || [0])[0]) / (R.meses_validos[y] || 12));
   $("#painelUF").innerHTML = `<div class="kicker">${uf} · ${periodoTxt()}</div><h2>${UFS[uf]}</h2>
-    ${taxa && taxaBR ? `<span class="chip ${taxa > taxaBR ? "alto" : "ok"}">${taxa > taxaBR ? "Acima" : "Abaixo"} da média do Brasil (${fmt1(taxa / taxaBR)}×)</span>` : ""}
+    ${taxa && taxaBR ? chipRazao(taxa / taxaBR, "do Brasil") : ""}
     <div class="mini"><div><small>Acidentes</small><b>${fmt(a)}</b></div><div><small>Óbitos</small><b>${fmt(o)}</b></div>
     <div><small>Por 100 mil hab./ano</small><b>${fmt1(taxa)}</b></div><div><small>% do Brasil</small><b>${fmt1(100 * a / (br[0] || 1))}%</b></div></div>
     ${spark(serie, 320, 40)}
@@ -608,7 +609,8 @@ async function painelUF(uf) {
     <p class="sub" style="margin-top:8px">Setores somam o período todo.</p>`;
   mapaMun(uf);
 }
-function descCnae(c) { const x = R.cnae.find(z => z.cod === c); return x ? x.desc : ""; }
+function descCnae(c) { const x = R.cnae.find(z => z.cod === c); return x && x.desc ? x.desc : (c ? `Atividade CNAE ${c}` : ""); }
+function chipRazao(r, alvo) { if (!isFinite(r)) return ""; const cls = r > 1.1 ? "alto" : r < 0.9 ? "ok" : "nr"; const txt = r > 1.1 || r < 0.9 ? `${fmt1(r)}× a média ${alvo}` : `Na média ${alvo} (${fmt1(r)}×)`; return `<span class="chip ${cls}">${txt}</span>`; }
 async function mapaMun(uf) {
   const cv = $("#munmap"); if (!cv) return; const ctx = cv.getContext("2d");
   const [muns, mg] = await Promise.all([C(`data/municipios/${uf}.json`).catch(() => ({})), malha(`estados/${uf}?intrarregiao=municipio`, `data/geo/${uf}.json`).catch(() => null)]);
@@ -649,7 +651,8 @@ function sugestoes(q) {
   for (const c of R.cnae) if (cods.has(c.cod) || c.cod.startsWith(n) || normz(c.desc).includes(n)) { out.push({t: "setor", cod: c.cod, nome: cap(c.desc), info: `CNAE ${c.cod} · ${fmt(c.acid)} acid.`}); if (out.length > 6) break; }
   const cid = BUSCA.filter(b => normz(b[1]).startsWith(n)).sort((a, b) => b[3] - a[3]).slice(0, 8)
     .concat(BUSCA.filter(b => !normz(b[1]).startsWith(n) && normz(b[1]).includes(n)).slice(0, 4));
-  return cid.map(b => ({t: "cidade", cod: b[0], nome: `${b[1]}/${b[2]}`, info: `${fmt(b[3])} acid.`})).concat(out).slice(0, 12);
+  const cs = cid.map(b => ({t: "cidade", cod: b[0], nome: `${b[1]}/${b[2]}`, info: `${fmt(b[3])} acid.`}));
+  return (cods.size ? out.concat(cs) : cs.slice(0, 7).concat(out, cs.slice(7))).slice(0, 12);
 }
 let sugIdx = -1, sugLista = [];
 $("#q").addEventListener("input", e => { sugLista = sugestoes(e.target.value); sugIdx = -1; desenhaSug(); });
@@ -661,7 +664,7 @@ $("#q").addEventListener("keydown", e => {
 });
 document.addEventListener("click", e => { if (!e.target.closest(".busca")) $("#sug").style.display = "none"; });
 function desenhaSug() {
-  const s = $("#sug"); if (!sugLista.length) { s.style.display = "none"; return; }
+  const s = $("#sug"); if (!sugLista.length) { s.innerHTML = ""; s.style.display = "none"; return; }
   s.innerHTML = sugLista.map((x, i) => `<div class="${i === sugIdx ? "on" : ""}" data-i="${i}"><span>${x.t === "setor" ? "🏭 " : "📍 "}${esc(x.nome)}</span><small>${esc(x.info)}</small></div>`).join("");
   s.style.display = "block"; $$("#sug [data-i]").forEach(d => d.onclick = () => escolher(sugLista[+d.dataset.i]));
 }
@@ -706,7 +709,7 @@ async function abrirCidade(cod, manter) {
   const nrsCid = [...new Set((m.cnae || []).slice(0, 4).flatMap(([c]) => nrs(c)))];
   $("#ficha").innerHTML = comp + `<div class="ficha-cab"><div><div class="kicker">Cidade · ${periodoTxt()}</div><h2>${esc(m.n)}/${uf}</h2>
     <div style="color:var(--ink2)">População ${fmt(m.pop)} (IBGE) ${pos ? `· ${pos}º maior taxa entre ${rankUF.length} cidades de ${uf} com 10 mil hab. ou mais` : ""}</div></div>
-    <div>${tx != null && txBR ? `<span class="chip ${tx > txBR ? "alto" : "ok"}">${fmt1(tx / txBR)}× a média do Brasil</span>` : ""} ${tx != null && txUF ? `<span class="chip ${tx > txUF ? "alto" : "ok"}">${fmt1(tx / txUF)}× a média de ${uf}</span>` : ""}</div></div>
+    <div>${tx != null && txBR ? chipRazao(tx / txBR, "do Brasil") : ""} ${tx != null && txUF ? chipRazao(tx / txUF, "de " + uf) : ""}</div></div>
     <div class="kpis" style="margin:0 0 14px">
       <div class="kpi"><small>Acidentes</small><b>${fmt(a)}</b><span>${periodoTxt()} · minigráfico: média por mês</span>${spark(serie)}</div>
       <div class="kpi"><small>Óbitos</small><b>${fmt(o)}</b><span>${a ? fmt1(1000 * o / a) + " a cada mil acidentes" : ""}</span></div>
@@ -736,9 +739,9 @@ async function abrirSetor(cod, manter) {
   const ufs = Object.entries(det.uf).sort((p, q) => q[1] - p[1]), mxu = ufs[0]?.[1] || 1;
   FICHA.csv = [["tipo", "codigo", "descricao", "acidentes"], ...ufs.map(([u, n]) => ["uf", u, UFS[u], n]), ...det.mun.map(([m, n, nome]) => ["municipio", m, nome, n]), ...det.parte.map(([p, n]) => ["parte_corpo", "", p, n]), ...det.agente.map(([p, n]) => ["agente", "", p, n])];
   FICHA.nomeCsv = `mapa-de-risco_cnae-${cod}.csv`;
-  $("#ficha").innerHTML = `<div class="ficha-cab"><div><div class="kicker">Setor · CNAE ${esc(cod)} · ${periodoTxt()}</div><h2>${esc(cap(c.desc))}</h2>
+  $("#ficha").innerHTML = `<div class="ficha-cab"><div><div class="kicker">Setor · CNAE ${esc(cod)} · ${periodoTxt()}</div><h2>${esc(cap(c.desc || descCnae(c.cod)))}</h2>
     <div style="color:var(--ink2)">${pos}º setor com mais acidentes entre ${fmt(R.cnae.length)} atividades</div></div>
-    <div>${a >= 200 ? `<span class="chip ${let_ > letBR ? "alto" : "ok"}">Letalidade ${fmt1(let_ / letBR)}× a média do Brasil</span>` : ""}</div></div>
+    <div>${a >= 200 ? chipRazao(let_ / letBR, "do Brasil em letalidade") : ""}</div></div>
     <div class="kpis" style="margin:0 0 14px">
       <div class="kpi"><small>Acidentes</small><b>${fmt(a)}</b><span>${fmt1(100 * a / (br[0] || 1))}% do Brasil</span>${spark(serie)}</div>
       <div class="kpi"><small>Óbitos</small><b>${fmt(o)}</b><span>no período</span></div>
@@ -767,7 +770,7 @@ function rankings() {
   let lin = R.cnae.map(c => { const [a, o] = soma(c.anos); return {c, a, o, l: a >= 200 ? 1000 * o / a : null}; }).filter(x => x.a > 0);
   lin.sort((p, q) => ord === "acid" ? q.a - p.a : ord === "obitos" ? q.o - p.o : (q.l ?? -1) - (p.l ?? -1));
   $("#tbSet").innerHTML = `<tr><th>#</th><th>CNAE</th><th>Atividade</th><th class="n">Acidentes</th><th class="n">Óbitos</th><th class="n">Letalidade</th></tr>` +
-    lin.slice(0, 40).map((x, i) => `<tr class="cl" onclick="abrirSetor('${x.c.cod}')"><td>${i + 1}</td><td>${x.c.cod}</td><td>${esc(cap(x.c.desc))}</td><td class="n">${fmt(x.a)}</td><td class="n">${fmt(x.o)}</td><td class="n">${fmt1(x.l)}</td></tr>`).join("");
+    lin.slice(0, 40).map((x, i) => `<tr class="cl" onclick="abrirSetor('${x.c.cod}')"><td>${i + 1}</td><td>${x.c.cod}</td><td>${esc(cap(x.c.desc || descCnae(x.c.cod)))}</td><td class="n">${fmt(x.a)}</td><td class="n">${fmt(x.o)}</td><td class="n">${fmt1(x.l)}</td></tr>`).join("");
   $("#tbCbo").innerHTML = `<tr><th>#</th><th>CBO</th><th>Profissão</th><th class="n">Acidentes</th><th class="n">Óbitos</th></tr>` +
     R.cbo.slice(0, 30).map((x, i) => `<tr><td>${i + 1}</td><td>${x.cod}</td><td>${esc(cap(x.desc))}</td><td class="n">${fmt(x.acid)}</td><td class="n">${fmt(x.obitos)}</td></tr>`).join("");
   rankMun();
@@ -802,12 +805,16 @@ let tvT = null, tvI = 0;
 const TELAS = [
   () => { const J = janela12(), a = J.a, o = J.o, ref = "12 meses", h = 8760 / (o || 1);
     return `<div class="tvh">A cada <em>${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, "0")}</em> um trabalhador morre em acidente de trabalho no Brasil.</div>
-    <div class="tvk"><div><small>Acidentes em ${ref}</small><b>${fmt(a)}</b></div><div><small>Óbitos em ${ref}</small><b style="color:#FF7A45">${fmt(o)}</b></div><div><small>Por dia</small><b>${fmt(a / 365)}</b></div><div><small>Por hora</small><b>${fmt1(a / 8760)}</b></div></div>`; },
+    <div class="tvk"><div><small>Acidentes em ${ref}</small><b>${fmt(a)}</b></div><div><small>Óbitos em ${ref}</small><b style="color:#FF7A45">${fmt(o)}</b></div><div><small>Por dia</small><b>${fmt(a / 365)}</b></div><div><small>Por hora</small><b>${fmt1(a / 8760)}</b></div></div>
+    ${(() => { const reg = {}; let tot = 0; for (const [p, n] of somaLista(R.parte)) { const r = regiao(p); reg[r] = (reg[r] || 0) + n; tot += n; }
+      const tp = somaLista(R.tipo), tt = tp.reduce((x, y) => x + y[1], 0), traj = tp.filter(t => /traj/i.test(t[0])).reduce((x, y) => x + y[1], 0);
+      const let_ = R.cnae.filter(c => c.acid >= 5000).map(c => [c, 1000 * c.obitos / c.acid]).sort((x, y) => y[1] - x[1])[0];
+      return `<div class="tvk" style="grid-template-columns:repeat(3,1fr);margin-top:16px"><div><small>Dos acidentes atingem mãos e dedos</small><b>${fmt1(100 * (reg.maos || 0) / (tot || 1))}%</b></div><div><small>Acontecem no trajeto casa ↔ trabalho</small><b>${fmt1(100 * traj / (tt || 1))}%</b></div><div><small>Setor grande mais letal</small><b style="font-size:26px;line-height:1.2">${esc(cap(let_[0].desc))}</b><small>${fmt1(let_[1])} óbitos a cada mil acidentes</small></div></div>`; })()}`; },
   () => { const s = R.cnae.slice(0, 8), mx = s[0]?.acid || 1;
-    return `<div class="tvh" style="font-size:40px">Setores com mais <em>acidentes</em></div><div class="tvl">${s.map(c => `<div class="lin"><span>${esc(cap(c.desc))}</span><div class="tr"><i data-w="${100 * c.acid / mx}"></i></div><b>${fmt(c.acid)}</b></div>`).join("")}</div>`; },
+    return `<div class="tvh" style="font-size:40px">Setores com mais <em>acidentes</em></div><div class="tvl">${s.map(c => `<div class="lin"><span>${esc(cap(c.desc || descCnae(c.cod)))}</span><div class="tr"><i data-w="${100 * c.acid / mx}"></i></div><b>${fmt(c.acid)}</b></div>`).join("")}</div>`; },
   () => `<div class="tvh" style="font-size:40px">Mapa 3D · <em>acidentes por estado</em></div><div id="tv3d" style="position:absolute;inset:110px 28px 28px"></div>`,
   () => { const l = R.cnae.map(c => ({c, l: c.acid >= 500 ? 1000 * c.obitos / c.acid : 0})).sort((a, b) => b.l - a.l).slice(0, 8), mx = l[0]?.l || 1;
-    return `<div class="tvh" style="font-size:40px">Onde o trabalho é mais <em>letal</em> <span style="font-size:20px;color:#8FA6B2">(óbitos a cada mil acidentes)</span></div><div class="tvl">${l.map(x => `<div class="lin"><span>${esc(cap(x.c.desc))}</span><div class="tr"><i data-w="${100 * x.l / mx}"></i></div><b>${fmt1(x.l)}</b></div>`).join("")}</div>`; },
+    return `<div class="tvh" style="font-size:40px">Onde o trabalho é mais <em>letal</em> <span style="font-size:20px;color:#8FA6B2">(óbitos a cada mil acidentes)</span></div><div class="tvl">${l.map(x => `<div class="lin"><span>${esc(cap(x.c.desc || descCnae(x.c.cod)))}</span><div class="tr"><i data-w="${100 * x.l / mx}"></i></div><b>${fmt1(x.l)}</b></div>`).join("")}</div>`; },
   () => { const ufs = Object.entries(R.uf).map(([u, d]) => [u, d.pop ? 1e5 * soma(d.anos)[0] / d.pop / nAnos() : 0]).sort((a, b) => b[1] - a[1]).slice(0, 10), mx = ufs[0][1] || 1;
     return `<div class="tvh" style="font-size:40px">Estados com maior <em>taxa</em> <span style="font-size:20px;color:#8FA6B2">(acidentes por 100 mil hab./ano)</span></div><div class="tvl">${ufs.map(([u, v]) => `<div class="lin"><span>${UFS[u]}</span><div class="tr"><i data-w="${100 * v / mx}"></i></div><b>${fmt1(v)}</b></div>`).join("")}</div>`; },
 ];
